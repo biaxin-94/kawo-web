@@ -107,7 +107,21 @@
     d = d || { name: '', aliases: '', cat: 'Other', loc: 'Fridge', type: 'piece', unit: '', defQty: null, fridge: null, chill: null, freezer: null };
     K.sheet(function (close) {
       const can = K.canEdit();
-      const name = el('input', { value: d.name, maxlength: '40', placeholder: 'เช่น ไก่', readonly: isNew ? null : true });
+      const name = el('input', { value: d.name, maxlength: '40', placeholder: 'เช่น ไก่' });
+      // v32.0: an existing item's name can change (same server action as ✏️ แก้ชื่อ: items, list and menus too)
+      const renameNote = el('div', { class: 'hint', hidden: true });
+      const mergeNote = el('div', { class: 'banner info', hidden: true });
+      const syncName = function () {
+        if (isNew) return;
+        const to = name.value.trim();
+        const changed = !!to && to !== d.name;
+        const info = changed ? K.renameInfo(d.name, to) : null;
+        renameNote.hidden = !changed || (info && info.name === d.name);
+        mergeNote.hidden = !(info && info.merge);
+        if (info) renameNote.textContent = K.renameWhere(info);
+        if (info && info.merge) mergeNote.textContent = 'จะรวมกับ ' + info.merge.name + ' ที่มีอยู่แล้ว ค่าอื่นในฟอร์มนี้จะไม่ถูกบันทึก';
+      };
+      name.addEventListener('input', syncName);
       const aliases = el('input', { value: d.aliases, placeholder: 'คั่นด้วย , เช่น chicken, อกไก่' });
       const cat = select(meta.cats.map(function (c) { return { v: c.id, t: c.icon + ' ' + c.th }; }), d.cat);
       // v11.0: only zones this household uses (plus the item's current one); '' = the category's default
@@ -124,14 +138,14 @@
       type.addEventListener('change', sync); sync();
       const save = function () {
         close();
-        K.write('dictSave', { row: isNew ? null : d.row, name: name.value.trim(), aliases: aliases.value, cat: cat.value, loc: loc.value, type: type.value,
+        K.write('dictSave', { row: isNew ? null : d.row, from: isNew ? undefined : d.name, name: name.value.trim(), aliases: aliases.value, cat: cat.value, loc: loc.value, type: type.value,
           units: unit.value, defQty: defQty.value, fridge: fridge.value, chill: chill.value, freezer: freezer.value, pantry: pantry.value });
       };
       return [
         el('h3', { text: isNew ? 'เพิ่มของใหม่' : d.name }),
-        el('div', { class: 'sub', text: isNew ? 'ชื่อเปลี่ยนทีหลังไม่ได้' : 'แก้แล้วใช้กับของที่เพิ่มใหม่ ของในตู้ตอนนี้ไม่เปลี่ยน' }),
+        isNew ? null : el('div', { class: 'sub', text: 'แก้แล้วใช้กับของที่เพิ่มใหม่ ของในตู้ตอนนี้ไม่เปลี่ยน (ยกเว้นชื่อ)' }),
         d.review ? el('div', { class: 'banner warn', text: '🆕 ' + her() + 'เพิ่มอันนี้ให้จากเมนู โดยลอกค่าจากของที่คล้ายกัน ตรวจแล้วกดบันทึก ป้ายต้องตรวจจะหายไป' }) : null,
-        isNew ? field('ชื่อ', name) : null,
+        field('ชื่อ', name), renameNote, mergeNote,
         field('ชื่ออื่นที่พิมพ์ได้', aliases),
         el('div', { class: 'field row2' }, [field('ประเภท', cat), field('เก็บที่', loc)]),
         field('ชนิด: ชิ้น = นับ · ที่ = จำนวนที่ (เนื้อสัตว์) · มี/หมด = ไม่นับ', type),

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '32.0';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '32.2';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -548,6 +548,8 @@
     // v19.0: the welcome card's เริ่มต้นตู้ button opens the app with &page=setup
     if (ok && new URLSearchParams(location.search).get('page') === 'setup' && K.canEdit()) K.go('setup');
     // v24.3: the LINE ตู้เย็น card's 📱 button opens the app on the main list with the "ทั้งหมด" filter (&page=all)
+    // v32.2: the 🛒 ซื้อของในแอป buttons (plan, list, alert) open the app on the ซื้อของ tab (&page=shop)
+    if (ok && new URLSearchParams(location.search).get('page') === 'shop') K.go('shop');
     if (ok && new URLSearchParams(location.search).get('page') === 'all') { K.go('fridge'); if (K.showZone) K.showZone('all'); }
   };
 })();

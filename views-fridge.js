@@ -36,6 +36,9 @@
       const n = function () { return st ? st.get() : it.qty; };
       const nodes = [
         el('h3', { text: it.name + (K.qtyText(it.type, it.qty, it.unit) ? ' ' + K.qtyText(it.type, it.qty, it.unit) : '') }),
+        // v32.0: ✏️ แก้ชื่อ (a pilot's chat list saved "เพิ่มวาฟเฟิล"): one small button under the title, the rest unchanged
+        el('div', { class: 'renamerow' }, [el('button', { class: 'pill', type: 'button', disabled: !can, text: '✏️ แก้ชื่อ',
+          on: { click: function () { close(); K.openRename(it.name); } } })]),
         el('div', { class: 'sub', text: K.locTh(it.loc) + (it.exp ? ' · หมด ' + K.thDate(it.exp) + ' (' + K.leftText(it.left, it.exp) + ')' : '') + (it.added ? ' · ซื้อ ' + K.thDate(it.added) : '') }),
       ];
       // v22.0: ใช้หมด · ใช้ครึ่ง · ใช้ ¼ (of one), even when there is only 1; whole amounts stay on the stepper below
@@ -80,6 +83,100 @@
       return nodes;
     });
   }
+
+  /* ---------------- v32.0 แก้ชื่อ (also used by ⚙️ › ของ) ---------------- */
+  const ADD_VERB = /^(ซื้อมาแล้ว|ซื้อแล้ว|ซื้อมา|ซื้อ|เพิ่ม|ใส่|จด)(\s*)/;   // same as the server's peelAddVerb (ChatBulk.js)
+
+  /** name/alias (lowercase) -> Dictionary entry of K.S.dict */
+  function dictMap() {
+    const m = {};
+    (K.S.dict || []).forEach(function (d) {
+      [d.name].concat(String(d.aliases || '').split(',')).forEach(function (k) { k = k.trim().toLowerCase(); if (k && !m[k]) m[k] = d; });
+    });
+    return m;
+  }
+  /** "เพิ่มวาฟเฟิล" -> "วาฟเฟิล" (the box starts with this); a name without a verb stays. */
+  function suggestName(name) {
+    const m = String(name).match(ADD_VERB);
+    if (!m) return name;
+    const rest = name.slice(m[0].length).trim();
+    if (!rest || /^\d/.test(rest)) return name;
+    if (m[1] === 'ซื้อมา' && !m[2]) { const keep = name.slice('ซื้อ'.length).trim(); return dictMap()[rest.toLowerCase()] && !dictMap()[keep.toLowerCase()] ? rest : keep; }
+    return rest;
+  }
+  /**
+   * What renaming `from` to `to` would touch, from the page's own data (the server checks again):
+   * {name: the final name, merge: the existing Dictionary item or null, n: items in stock, list, menus}
+   */
+  K.renameInfo = function (from, to) {
+    to = String(to || '').replace(/\s+/g, ' ').trim();
+    const map = dictMap();
+    const own = (K.S.dict || []).filter(function (d) { return d.name === from; })[0] || null;
+    const hit = to ? map[to.toLowerCase()] : null;
+    const merge = hit && hit !== own ? hit : null;
+    const has = function (list) { return (list || []).some(function (a) { return a.some(function (x) { return x === from; }); }); };
+    const menus = (K.S.recipes || []).filter(function (r) {
+      const e = r.edit || {};
+      return has(e.main) || has(e.opt) || (e.seas || []).indexOf(from) >= 0;
+    }).length;
+    return { name: merge ? merge.name : to, merge: merge, n: (K.S.items || []).filter(function (i) { return i.name === from; }).length,
+      list: (K.S.list || []).some(function (l) { return l.name === from; }), menus: menus };
+  };
+  /** "เปลี่ยนชื่อนี้ทุกที่: ในตู้ 2 รายการ · รายการซื้อ · เมนู 1" (only the places that have it). */
+  K.renameWhere = function (info) {
+    const parts = [];
+    if (info.n) parts.push('ในตู้ ' + info.n + ' รายการ');
+    if (info.list) parts.push('รายการซื้อ');
+    if (info.menus) parts.push('เมนู ' + info.menus);
+    return parts.length ? 'เปลี่ยนชื่อนี้ทุกที่: ' + parts.join(' · ') : 'เปลี่ยนชื่อในรายการของ';
+  };
+  /** Dictionary items close to the typed name (not the item itself): up to 4, for the "ตรงกับของที่มีแล้ว" pills. */
+  function closeNames(from, typed) {
+    const q = String(typed || '').trim().toLowerCase();
+    if (q.length < 2) return [];
+    return (K.S.dict || []).filter(function (d) {
+      if (d.name === from) return false;
+      const names = [d.name].concat(String(d.aliases || '').split(',')).map(function (k) { return k.trim().toLowerCase(); }).filter(function (k) { return k.length >= 2; });
+      return names.some(function (k) { return k === q || k.indexOf(q) >= 0 || q.indexOf(k) >= 0; });
+    }).sort(function (a, b) { return a.name.length - b.name.length; }).slice(0, 4).map(function (d) { return d.name; });
+  }
+  /** The แก้ชื่อ sheet for an item name. */
+  K.openRename = function (from) {
+    K.sheet(function (close) {
+      const input = el('input', { value: suggestName(from), maxlength: '40', 'aria-label': 'ชื่อใหม่', autocomplete: 'off' });
+      const pills = el('div', { class: 'renamepills' });
+      const where = el('div', { class: 'hint' });
+      const note = el('div', { class: 'banner info', hidden: true });
+      const saveBtn = el('button', { class: 'btn primary', type: 'button', text: 'บันทึก', on: { click: function () { save(); } } });
+      const draw = function () {
+        const typed = input.value;
+        const info = K.renameInfo(from, typed);
+        const close2 = closeNames(from, typed);
+        pills.replaceChildren.apply(pills, close2.length ? [el('span', { class: 'sub', text: 'ตรงกับของที่มีแล้ว:' })].concat(close2.map(function (n) {
+          return el('button', { class: 'pill' + (n === info.name ? ' ok' : ''), type: 'button', text: n, on: { click: function () { input.value = n; draw(); } } });
+        })) : []);
+        where.textContent = K.renameWhere(info);
+        note.hidden = !info.merge;
+        note.textContent = info.merge ? 'จะรวมกับ ' + info.merge.name + ' ที่มีอยู่แล้ว (ใช้ประเภทของ ' + info.merge.name + ')' : '';
+        saveBtn.disabled = !info.name || info.name === from;
+      };
+      const save = async function () {
+        const to = input.value.trim();
+        if (!to || K.renameInfo(from, to).name === from) return;
+        close();
+        await K.write('itemRename', { from: from, to: to });
+      };
+      input.addEventListener('input', draw);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !saveBtn.disabled) save(); });
+      draw();
+      return [
+        el('h3', { text: 'แก้ชื่อ "' + from + '"' }),
+        el('label', { class: 'field' }, [el('span', { text: 'ชื่อใหม่' }), input]),
+        pills, where, note,
+        el('div', { class: 'btns' }, [el('button', { class: 'btn', type: 'button', text: 'ยกเลิก', on: { click: close } }), saveBtn]),
+      ];
+    });
+  };
 
   /**
    * v24.1: how many to move: quick chips (¼ ½ ¾ 1 ... ทั้งหมด) + a stepper that moves in ¼ steps for units that split,

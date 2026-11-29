@@ -437,7 +437,7 @@
                 2. เตือนก่อนเสีย
               </span>
               <p class="text-[13.5px] leading-relaxed text-ink">
-                ของใกล้หมดอายุ กะวอทักเตือนให้รีบทำกินวันนี้
+                ทุก 17:30 บอกของที่ใกล้เสีย (ไม่มีอะไรก็ไม่ทัก) ยังดีอยู่ก็กด “ยังดีอยู่” เลื่อนวันได้
               </p>
             </div>
           </div>
@@ -465,23 +465,23 @@
                 3. คิดเมนูให้
               </span>
               <p class="text-[13.5px] leading-relaxed text-ink">
-                ถาม <span class="text-sage-dark font-medium">“คืนนี้กินอะไรดี”</span> กะวอแนะนำเมนูจากของที่ใกล้หมดก่อน
+                พิมพ์ <span class="text-sage-dark font-medium">“ทำอะไรกินดี”</span> ได้การ์ดเมนูจากของในตู้ ขาดอะไรกด ➕ ลงลิสต์ซื้อได้เลย
               </p>
             </div>
           </div>
 
-          <!-- Arrow 3 -> 4 (Dashed for upcoming step) -->
+          <!-- Arrow 3 -> 4 -->
           <div class="flex justify-center -my-0.5" aria-hidden="true">
-            <svg class="w-5 h-5 text-ink-soft/75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="w-5 h-5 text-sage/65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="3" x2="12" y2="17" stroke-dasharray="2.5 3" />
               <polyline points="8 14 12 18.5 16 14" />
             </svg>
           </div>
 
-          <!-- Step 4: Plan & Shop (COMING SOON inside the loop) -->
-          <div class="rounded-2xl bg-cream-bg/95 border-2 border-dashed border-[#D3C7B6] p-3.5">
+          <!-- Step 4: Plan & Shop -->
+          <div class="rounded-2xl bg-terracotta-light/70 border border-terracotta-border p-3.5">
             <div class="flex items-start gap-3.5">
-              <div class="shrink-0 w-11 h-11 rounded-xl bg-white border border-[#E5DACB] text-ink-muted flex items-center justify-center">
+              <div class="shrink-0 w-11 h-11 rounded-xl bg-white text-terracotta-dark shadow-sm flex items-center justify-center">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="9" cy="20" r="1.3" />
                   <circle cx="19" cy="20" r="1.3" />
@@ -489,23 +489,17 @@
                 </svg>
               </div>
               <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="inline-block rounded-full bg-[#E7DED0] text-ink font-display text-[11px] font-semibold px-2.5 py-0.5">
-                    4. วางแผน &amp; ช้อป
-                  </span>
-                  <span class="inline-flex items-center gap-1 rounded-full bg-terracotta-light border border-terracotta-border px-2 py-0.5 font-display text-[10.5px] font-semibold text-terracotta-dark">
-                    <span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>
-                    เร็วๆ นี้
-                  </span>
-                </div>
-                <p class="text-[13.5px] leading-relaxed text-ink-muted">
-                  วางแผนเมนูทั้งสัปดาห์ กะวอทำลิสต์ซื้อเฉพาะของที่ขาด ติ๊กตอนช้อป ของเข้าตู้ให้อัตโนมัติ
+                <span class="inline-block rounded-full bg-terracotta text-white font-display text-[11px] font-semibold px-2.5 py-0.5 mb-1">
+                  4. วางแผน &amp; ช้อป
+                </span>
+                <p class="text-[13.5px] leading-relaxed text-ink">
+                  ทุกวันอาทิตย์ กะวอเสนอเมนูจากของที่ใกล้หมดอายุใน 7 วัน กด ➕ เพิ่มของที่ขาดลงลิสต์ซื้อ ซื้อครบแล้วของเข้าตู้ให้เลย
                 </p>
               </div>
             </div>
 
             <!-- Subtle Loop-Back Indicator to Step 1 -->
-            <div class="mt-2.5 pt-2 border-t border-dashed border-[#DDD2C2] flex items-center justify-center gap-1.5 text-[11.5px] font-display font-medium text-sage-dark">
+            <div class="mt-2.5 pt-2 border-t border-dashed border-terracotta-border flex items-center justify-center gap-1.5 text-[11.5px] font-display font-medium text-sage-dark">
               <svg class="w-4 h-4 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="1 4 1 10 7 10" />
                 <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
@@ -513,6 +507,14 @@
               <span>ของเข้าตู้แล้ว วนกลับไปข้อ 1 อัตโนมัติ!</span>
             </div>
           </div>
+        </div>
+
+        <!-- Web app: the place for the serious jobs -->
+        <div class="mt-4 rounded-2xl bg-white border border-[#E5DACB] p-3.5">
+          <p class="font-display text-[13.5px] font-bold text-sage-dark">ใช้จริงจังขึ้น ให้เปิดแอป</p>
+          <p class="mt-1 text-[13px] leading-relaxed text-ink-muted">
+            พิมพ์ <span class="text-sage-dark font-medium">“แอป”</span> ในกลุ่ม เปิดหน้าเว็บในไลน์ ใช้เช็กของในตู้ทีละช่อง จัดลิสต์ซื้อของตอนช้อป และตั้งค่าบ้านให้ตรงกับบ้านคุณ (ชื่อเรียก โซนเก็บของ เวลาเตือน)
+          </p>
         </div>
 
         <!-- Miniature LINE Group Chat Preview -->
@@ -632,7 +634,7 @@
               <div class="min-w-0 max-w-[82%]">
                 <span class="block text-[10.5px] font-medium text-ink-muted ml-1 mb-0.5">กะวอ</span>
                 <div class="rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-ink shadow-sm">
-                  ผักบุ้งใกล้หมดแล้ว ทำผัดผักบุ้งกับไข่เจียวจากไข่ในตู้มั้ยนิ? 🥬🍳
+                  ผักบุ้งใกล้หมดอายุแล้ว ทำผัดผักบุ้งกับไข่เจียวจากไข่ในตู้มั้ยนิ? 🥬🍳
                 </div>
               </div>
             </div>
@@ -859,19 +861,19 @@
             ชวนบ้านคุณมาลองใช้ฟรี 30 วัน!
           </h2>
           <p class="mt-2 text-[14px] text-sage-light/95 leading-relaxed max-w-[300px] mx-auto">
-            พากะวอเข้ากลุ่มไลน์บ้านคุณได้เลย ไม่มีค่าใช้จ่ายในช่วงทดลองนิ
+            เพิ่มเพื่อนกะวอ แล้วพาเข้ากลุ่มไลน์บ้านคุณได้เลย ไม่มีค่าใช้จ่ายในช่วงทดลองนิ
           </p>
 
-          <!-- Prominent Rounded CTA: opens the pilot LINE group (LINE app on phones, LINE's join page elsewhere) -->
+          <!-- Prominent Rounded CTA: opens the OA add-friend page (LINE app on phones) -->
           <a
             id="cta-link"
-            href="https://line.me/R/ti/g/vDbuL_REdZ"
+            href="https://line.me/R/ti/p/@933lfphi"
             target="_blank"
             rel="noopener"
             class="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-terracotta hover:bg-terracotta-dark active:scale-[0.98] transition-all duration-150 px-6 py-3.5 font-display text-[15.5px] font-semibold text-white shadow-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/80 no-underline"
           >
             <span aria-hidden="true">💬</span>
-            <span>เข้ากลุ่ม LINE ร่วมทดลองใช้ฟรี 30 วัน</span>
+            <span>เพิ่มเพื่อนกะวอ ทดลองใช้ฟรี 30 วัน</span>
           </a>
           <p class="mt-3 text-[12px] text-sage-light/90 leading-relaxed max-w-[310px] mx-auto">
             ก่อนเริ่มใช้งานจริง แอดมินกลุ่มบ้านจะได้อ่านและกด “ยอมรับ” ประกาศความเป็นส่วนตัวในกลุ่ม LINE ก่อนเสมอ
@@ -908,7 +910,7 @@
         ยินดีต้อนรับสู่ช่วงทดลองฟรี 30 วัน!
       </h3>
       <p class="mt-2 text-[14px] leading-relaxed text-ink-muted">
-        ทักแชทคนที่ส่งรูปนี้มาใน LINE เพื่อรับลิงก์ชวนกะวอเข้ากลุ่มบ้านของคุณได้เลยนิ 🏡
+        เพิ่มเพื่อนกะวอ แล้วพิมพ์ทักได้เลย ทีมงานจะส่งลิงก์ชวนเข้ากลุ่มให้นิ 🏡
       </p>
 
       <!-- Transparent PDPA Onboarding Reminder -->
@@ -979,7 +981,7 @@
             โครงการทดลองใช้งาน “กะวอ” (Kawo Pilot)
           </p>
           <p class="text-[12px] text-ink-muted mt-0.5">
-            ฉบับร่างสำหรับโครงการทดลองใช้กะวอ เวอร์ชัน 1 • อัปเดตล่าสุด: 21 พ.ย. 2026
+            ฉบับร่างสำหรับโครงการทดลองใช้กะวอ เวอร์ชัน 1 • อัปเดตล่าสุด: 30 พ.ย. 2026
           </p>
           <p class="mt-2 text-[13px] text-ink">
             ประกาศฉบับนี้อธิบายว่า “กะวอ” (Kawo) เก็บรวบรวมข้อมูลส่วนบุคคลใดบ้างในช่วงทดลองใช้งาน ใช้เพื่อวัตถุประสงค์ใด ใครสามารถเข้าถึงได้ และสิทธิ์ของคุณภายใต้พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) กรุณาอ่านให้เข้าใจก่อนที่กะวอจะเริ่มทำงานในกลุ่ม LINE ของบ้านคุณ

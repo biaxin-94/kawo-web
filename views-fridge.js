@@ -500,6 +500,22 @@
       .concat(zones.map(function (z) { return one(z, CHIP_TH[z] || K.locTh(z)); })).concat([one('soon', '⏰ ใกล้หมดอายุ')]));
   }
 
+  /**
+   * v34.0: one quiet grey line above the chips: "ของในบ้าน ~฿2,350 · พอกิน ~5 วัน" (tap = ประวัติ › สถิติ) and, from ฿50, amber
+   * "⚠️ ~฿180 ใกล้เสีย ›" (tap = the ⏰ ใกล้หมดอายุ chip, items due within 2 days). Hidden while nothing has a price.
+   */
+  function valueLine() {
+    const v = K.S.value;
+    if (!v || !v.total) return null;
+    const days = v.days !== null && v.days !== undefined ? ' · พอกิน ~' + v.days + ' วัน' : '';
+    return el('div', { class: 'valueline' }, [
+      el('button', { class: 'vl-main', type: 'button', text: 'ของในบ้าน ~฿' + K.baht(v.total) + days, 'aria-label': 'ของในบ้านประมาณ ' + K.baht(v.total) + ' บาท ดูสถิติ',
+        on: { click: function () { if (K.showStats) K.showStats(); } } }),
+      v.risk >= (v.riskMin || 50) ? el('button', { class: 'vl-risk', type: 'button', text: '⚠️ ~฿' + K.baht(v.risk) + ' ใกล้เสีย ›',
+        on: { click: function () { chip = 'soon'; K.store.set(K.hkey('chip.v1'), chip); K.render(); } } }) : null,
+    ]);
+  }
+
   function itemCard(i) {
     const row = el('button', { class: 'row ' + K.fresh(i), type: 'button', 'data-name': i.name, on: { click: function () { openItem(i); } } }, [
       itemLine(i, true), K.noExp(i.loc) ? null : el('div', { class: 'end', text: K.leftText(i.left, i.exp) }),
@@ -549,6 +565,7 @@
     if (part !== 'storage') acts.push(actionCard('💡', 'ทำอะไรกินดี', '', function () { K.go('cook'); }));
     if (acts.length) wrap.appendChild(el('div', { class: 'actcards n' + acts.length }, acts));
     const zones = foodZones();
+    if (part !== 'storage') { const vl = valueLine(); if (vl) wrap.appendChild(vl); }
     if (part !== 'storage') wrap.appendChild(chipRow(zones));
 
     if (part === 'storage') {

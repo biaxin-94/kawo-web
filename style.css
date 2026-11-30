@@ -22,6 +22,7 @@
   --on-bad: #ffffff;
   /* v16.0: very light zone tints behind the cards (text and secondary text stay AA on each) */
   --tint-fridge: #e4edf5; --tint-chill: #e3f1e9; --tint-freezer: #edf3f8; --tint-pantry: #f1e8d9; --tint-kitchen: #f7efdc;
+  --chart-in: #7f9fb8;      /* v34.0 สถิติ chart: bought (blue); used = --bar-fresh, tossed = --bar-late, line = --accent */
   --top-h: 56px;
   --nav-h: 62px;
 }
@@ -39,6 +40,7 @@
     --shadow-card: 0 1px 2px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .25);
     --backdrop: rgba(0, 0, 0, .6);
     --on-bad: #1b1916;
+    --chart-in: #8aaac2;
     --tint-fridge: #1f2830; --tint-chill: #1e2a24; --tint-freezer: #232b31; --tint-pantry: #2c261d; --tint-kitchen: #2e2a1c;
   }
 }
@@ -277,7 +279,7 @@ button.row { width: 100%; text-align: left; }
   color: var(--text); font-size: 14px; }
 .fchip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .findmiss { margin: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.findmiss[hidden], .zone[hidden], .row[hidden], .empty[hidden] { display: none; }
+.findmiss[hidden], .zone[hidden], .row[hidden], .empty[hidden], .field[hidden] { display: none; }
 .zone.shut.found > .list { display: flex; }
 
 /* ---------- v17.0: action cards (open other flows) vs the find group (filters) ---------- */
@@ -345,3 +347,44 @@ button.row { width: 100%; text-align: left; }
 .actcard .attdot { position: absolute; right: 8px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: #d98a1f; border: 2px solid var(--card); }
 .actcard { min-height: 76px; }
 .zone .row .main .sub { display: inline; margin-left: 6px; }   /* category on the name line */
+
+/* ---------- v34.0 ของในบ้าน ~฿ line (main page) + ประวัติ › สถิติ ---------- */
+.valueline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; margin: 8px 2px 0; font-size: 13px; }
+.valueline button { border: 0; background: none; padding: 4px 0; min-height: 32px; text-align: left; }
+.vl-main { color: var(--muted); flex: 0 1 auto; white-space: nowrap; }
+.vl-risk { color: var(--warn-text); font-weight: 600; flex: 0 0 auto; white-space: nowrap; }
+.stats { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.scard { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-card); }
+.scard .st { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+.scard .st:not(:first-child) { margin-top: 14px; }
+.scard p { margin: 4px 0; }
+.scard .sub { color: var(--muted); font-size: 13px; }
+.scard .big { font-size: 15px; }
+.scard .big b { font-size: 30px; color: var(--accent-ink); }
+.scard .big.split { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.scard .big.split b { color: var(--text); }
+.streak { background: var(--warn-bg); color: var(--warn-text); border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+.vchart { width: 100%; height: auto; display: block; margin-top: 4px; }
+.vchart .grid { stroke: var(--line); stroke-width: 1; }
+.vchart .ax { fill: var(--muted); font-size: 9px; }
+.vchart .vline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.vchart .b-in { fill: var(--chart-in); }
+.vchart .b-used { fill: var(--bar-fresh); }
+.vchart .b-toss { fill: var(--bar-late); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend .k { display: inline-flex; align-items: center; gap: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend .k-line { height: 3px; width: 14px; background: var(--accent); }
+.legend .k-in { background: var(--chart-in); } .legend .k-used { background: var(--bar-fresh); } .legend .k-toss { background: var(--bar-late); }
+.toplist .tr { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.toplist .tr:last-child { border-bottom: 0; }
+.scard .toss { margin-top: 8px; }
+.scard .tip { color: var(--warn-text); font-size: 14px; }
+.mb { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.mb .av { flex: 0 0 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; overflow: hidden; }
+.bchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.bchip { background: var(--surface); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+.prices { display: flex; flex-direction: column; gap: 6px; }
+.prices .price { display: flex; align-items: center; gap: 6px; }
+.prices .price input { width: 96px; }
+.prices .price .sub { margin: 0; }

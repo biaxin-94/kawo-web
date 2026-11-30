@@ -134,12 +134,28 @@
       const fridge = numInput(d.fridge, 'ตามประเภท'), chill = numInput(d.chill, '-'), freezer = numInput(d.freezer, 'ไม่แช่');
       const pantry = numInput(d.pantry, 'เท่าตู้เย็น');
       const unitField = field('หน่วยที่ซื้อ (ตัวแรก = ปกติ)', unit), defField = field('จำนวนปกติ (ไม่ใส่ตัวเลข = เท่านี้)', defQty);
-      const sync = function () { unitField.hidden = type.value === 'serving'; defField.hidden = type.value === 'flag'; };
+      // v34.0: ฿ per buying unit (one box per unit; empty = no price); used for ของในบ้าน ~฿ and สถิติ, always shown as ประมาณ
+      const prices = Object.assign({}, d.prices || {});
+      const priceBoxes = el('div', { class: 'prices' });
+      const priceField = el('div', { class: 'field' }, [el('span', { text: 'ราคาประมาณ (บาท ต่อหน่วย)' }), priceBoxes]);
+      priceField.appendChild(el('div', { class: 'hint', text: 'ใช้คิดมูลค่าของในบ้านและหน้าสถิติ ไม่ต้องเป๊ะ' }));
+      const unitsNow = function () { return unit.value.split(/[,，\/]/).map(function (u) { return u.trim(); }).filter(String).slice(0, 4); };
+      const drawPrices = function () {
+        const us = unitsNow();
+        priceBoxes.replaceChildren.apply(priceBoxes, us.length ? us.map(function (u) {
+          const box = el('input', { type: 'text', inputmode: 'decimal', value: prices[u] !== undefined ? String(prices[u]) : '', placeholder: '-', 'aria-label': 'ราคาต่อ ' + u });
+          box.addEventListener('input', function () { prices[u] = box.value.trim(); });
+          return el('div', { class: 'price' }, [el('span', { text: '฿' }), box, el('span', { class: 'sub', text: 'ต่อ ' + u })]);
+        }) : [el('div', { class: 'hint', text: 'ใส่หน่วยที่ซื้อก่อน แล้วใส่ราคาได้' })]);
+      };
+      unit.addEventListener('input', drawPrices); drawPrices();
+      const sync = function () { unitField.hidden = type.value === 'serving'; defField.hidden = type.value === 'flag'; priceField.hidden = type.value === 'serving' || type.value === 'flag'; };
       type.addEventListener('change', sync); sync();
       const save = function () {
         close();
         K.write('dictSave', { row: isNew ? null : d.row, from: isNew ? undefined : d.name, name: name.value.trim(), aliases: aliases.value, cat: cat.value, loc: loc.value, type: type.value,
-          units: unit.value, defQty: defQty.value, fridge: fridge.value, chill: chill.value, freezer: freezer.value, pantry: pantry.value });
+          units: unit.value, defQty: defQty.value, fridge: fridge.value, chill: chill.value, freezer: freezer.value, pantry: pantry.value,
+          prices: unitsNow().reduce(function (o, u) { o[u] = prices[u] === undefined ? '' : prices[u]; return o; }, {}) });
       };
       return [
         el('h3', { text: isNew ? 'เพิ่มของใหม่' : d.name }),
@@ -150,6 +166,7 @@
         el('div', { class: 'field row2' }, [field('ประเภท', cat), field('เก็บที่', loc)]),
         field('ชนิด: ชิ้น = นับ · ที่ = จำนวนที่ (เนื้อสัตว์) · มี/หมด = ไม่นับ', type),
         el('div', { class: 'field row2' }, [unitField, defField]),
+        priceField,
         el('div', { class: 'field row2' }, [field('วันในตู้เย็น', fridge), K.zoneOn('Chill') ? field('วันใน Chill', chill) : null,
           K.zoneOn('Freezer') ? field('วันในช่องฟรีซ', freezer) : null, K.zoneOn('Pantry') ? field('วันนอกตู้', pantry) : null]),
         el('div', { class: 'btns' }, [

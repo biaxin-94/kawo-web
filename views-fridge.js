@@ -480,74 +480,14 @@
   function foodZones() { return FRIDGE_LOCS.filter(function (z) { return z === 'Fridge' || z === 'Kitchen' || K.zoneOn(z); }); }
   function isFood(i) { return i.loc !== 'Storage'; }
 
-  /* ---- quick find (v16.0): search box (names + Dictionary aliases) and location chips ---- */
-  let findQ = '';                                                   // kept while the app is open
+  /* ---- location chips (v16.0). v33.0: the search box is gone (nobody used it) ---- */
   let chip = K.store.get(K.hkey('chip.v1'), 'all');                 // remembered on the phone
-  K.onHousehold(function () { chip = K.store.get(K.hkey('chip.v1'), 'all'); findQ = ''; });
+  K.onHousehold(function () { chip = K.store.get(K.hkey('chip.v1'), 'all'); });
   const SOON_DAYS = 2;
   // v24.3: open the list on one zone (used by the LINE card's 📱 button: ?page=all)
   K.showZone = function (z) { part = 'fridge'; chip = z; K.store.set(K.hkey('chip.v1'), chip); K.render(); };
   const CHIP_TH = { Fridge: 'ตู้เย็น', Chill: 'Chill', Freezer: 'ฟรีซ', Pantry: 'นอกตู้', Kitchen: 'ตู้กับข้าว' };
-  function aliasesOf(name) { const d = K.dictEntry(name); return d ? d.aliases : ''; }
-  function searchText(i) { return (i.name + ' ' + aliasesOf(i.name)).toLowerCase(); }
   function isSoon(i) { return !K.noExp(i.loc) && i.left !== null && i.left !== undefined && i.left <= SOON_DAYS; }
-
-  /** The Dictionary entry a search word means (exact name/alias first, else the only one containing it), or null. */
-  function dictFor(q) {
-    const l = q.toLowerCase();
-    const exact = K.S.dict.filter(function (d) { return d.name.toLowerCase() === l || d.aliases.toLowerCase().split(',').map(function (a) { return a.trim(); }).indexOf(l) >= 0; })[0];
-    if (exact) return exact;
-    const some = K.S.dict.filter(function (d) { return d.name.toLowerCase().indexOf(l) >= 0 || d.aliases.toLowerCase().indexOf(l) >= 0; });
-    return some.length === 1 ? some[0] : null;
-  }
-
-  function addFromSearch(q) {
-    const d = dictFor(q);
-    if (d) { K.write('listAdd', { name: d.name }); return; }
-    K.sheet(function (close) {
-      return [el('h3', { text: '"' + q + '" อยู่หมวดไหน?' }), el('div', { class: 'sub', text: 'จำไว้ ครั้งหน้าไม่ต้องถาม' }),
-        el('div', { class: 'list' }, (K.S.meta.cats || []).map(function (c) {
-          return el('button', { class: 'row', type: 'button', on: { click: function () { close(); K.write('listAdd', { name: q, cat: c.id }); } } }, [
-            el('div', { class: 'main', text: (c.icon || '') + ' ' + c.th }),
-          ]);
-        }))];
-    });
-  }
-
-  /** Shows / hides cards and sections for the search word (no re-render, so the keyboard stays open). */
-  function applyFind(wrap) {
-    const q = findQ.trim().toLowerCase();
-    let shown = 0;
-    wrap.querySelectorAll('.zone').forEach(function (sec) {
-      let n = 0;
-      sec.querySelectorAll('.list > .row[data-s]').forEach(function (r) { const ok = !q || r.getAttribute('data-s').indexOf(q) >= 0; r.hidden = !ok; if (ok) n++; });
-      const empty = sec.querySelector('.list > .empty');
-      if (empty) empty.hidden = !!q;
-      sec.hidden = !!q && !n;
-      sec.classList.toggle('found', !!q && n > 0);   // a folded section opens while it has matches
-      shown += n;
-    });
-    const miss = wrap.querySelector('.findmiss');
-    if (!miss) return;
-    miss.hidden = !q || shown > 0;
-    if (miss.hidden) return;
-    const other = K.S.items.filter(function (i) { return (part === 'storage' ? isFood(i) : !isFood(i)) && searchText(i).indexOf(q) >= 0; });
-    const word = findQ.trim();
-    miss.replaceChildren.apply(miss, (other.length ? [
-      el('span', { text: 'ไม่มี "' + word + '" ใน' + (part === 'storage' ? 'ของใช้' : 'ของกิน') + ' ' }),
-      el('button', { class: 'btn small primary', type: 'button', text: 'เจอใน' + (part === 'storage' ? 'ของกิน' : 'ของใช้') + ' (' + other.length + ')',
-        on: { click: function () { part = part === 'storage' ? 'fridge' : 'storage'; chip = 'all'; K.render(); } } }),
-    ] : [
-      el('span', { text: 'ไม่มี "' + word + '" ในบ้าน ' }),
-      K.canEdit() ? el('button', { class: 'btn small primary', type: 'button', text: '+ เพิ่มลงรายการซื้อ', on: { click: function () { addFromSearch(word); } } }) : null,
-    ]).filter(Boolean));
-  }
-
-  function findBox(wrap) {
-    const input = el('input', { id: 'find', class: 'search find', type: 'search', placeholder: '🔎 หาของ เช่น ไข่ หรือ egg', 'aria-label': 'หาของ', value: findQ,
-      autocomplete: 'off', on: { input: function () { findQ = input.value; applyFind(wrap); } } });
-    return input;
-  }
 
   function chipRow(zones) {
     if (chip !== 'all' && chip !== 'soon' && zones.indexOf(chip) < 0) chip = 'all';
@@ -561,7 +501,7 @@
   }
 
   function itemCard(i) {
-    const row = el('button', { class: 'row ' + K.fresh(i), type: 'button', 'data-name': i.name, 'data-s': searchText(i), on: { click: function () { openItem(i); } } }, [
+    const row = el('button', { class: 'row ' + K.fresh(i), type: 'button', 'data-name': i.name, on: { click: function () { openItem(i); } } }, [
       itemLine(i, true), K.noExp(i.loc) ? null : el('div', { class: 'end', text: K.leftText(i.left, i.exp) }),
     ]);
     // v24.2: the 🍳 button beside each row is gone (the item sheet still has 🍳 ทำเมนูจากของนี้): the row uses the full width
@@ -584,15 +524,16 @@
   }
 
   /** v17.0: an action that opens another flow: a card (icon, name, one gray line, ›), never a chip. */
-  function actionCard(icon, name, line, go) {
-    return el('button', { class: 'actcard', type: 'button', on: { click: go } }, [
+  function actionCard(icon, name, line, go, attention) {
+    return el('button', { class: 'actcard' + (attention ? ' att' : ''), type: 'button', on: { click: go } }, [
+      attention ? el('span', { class: 'attdot', 'aria-label': 'ควรเช็กของ' }) : null,
       el('span', { class: 'ai', 'aria-hidden': 'true', text: icon }),
-      el('span', { class: 'at' }, [el('b', { text: name }), el('span', { text: line })]),
-      el('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }),
-    ]);
+      el('span', { class: 'at' }, [el('b', { text: name }), line ? el('span', { text: line }) : null]),
+    ].filter(Boolean));
   }
 
-  function renderFridge() {
+  function renderFridge(which) {
+    part = which;
     if (cook && (K.canEdit() || cook.pending)) return renderCook();
     const S = K.S, days = S.meta.alertDays;
     const wrap = el('div');
@@ -601,23 +542,14 @@
     const acts = [];
     // v19.0: an empty household starts with เริ่มต้นตู้ instead (a stock check only checks what is already there)
     const empty = !S.items.length;
-    if (K.canEdit() && empty) acts.push(actionCard('✨', 'เริ่มต้นตู้', 'เปิดตู้แล้วกดเลือกของที่มี', function () { K.go('setup'); }));
-    else if (K.canEdit()) acts.push(actionCard('✅', 'เช็กของ', 'เช็กว่าของในตู้ตรงไหม', function () { K.go('stock'); }));
-    if (part !== 'storage' && K.canEdit() && S.items.length) acts.push(actionCard('🍳', 'ใช้ทำกับข้าว', 'บันทึกของที่ใช้', function () { startCook(); }));
-    if (part !== 'storage') acts.push(actionCard('💡', 'ทำอะไรกินดี', 'เมนูจากของที่มี', function () { K.go('cook'); }));
+    if (part === 'storage') { /* v33.0: ของใช้ has its own tab and no action cards */ }
+    else if (K.canEdit() && empty) acts.push(actionCard('✨', 'เริ่มต้นตู้', 'เปิดตู้แล้วกดเลือกของที่มี', function () { K.go('setup'); }));
+    else if (K.canEdit()) acts.push(actionCard('✅', 'เช็กของ', '', function () { K.go('stock'); }, checkDue()));
+    if (part !== 'storage' && K.canEdit() && S.items.length) acts.push(actionCard('🍳', 'ใช้ทำกับข้าว', '', function () { startCook(); }));
+    if (part !== 'storage') acts.push(actionCard('💡', 'ทำอะไรกินดี', '', function () { K.go('cook'); }));
     if (acts.length) wrap.appendChild(el('div', { class: 'actcards n' + acts.length }, acts));
-    const lc = empty ? null : lastCheckLine();
-    if (lc) wrap.appendChild(lc);
     const zones = foodZones();
-    wrap.appendChild(el('div', { class: 'findgroup', role: 'search' }, [
-      el('div', { class: 'seg', role: 'group' }, [
-        el('button', { type: 'button', 'aria-pressed': String(part === 'fridge'), text: '🥢 ของกิน', on: { click: function () { part = 'fridge'; K.render(); } } }),
-        el('button', { type: 'button', 'aria-pressed': String(part === 'storage'), text: '🧴 ของใช้', on: { click: function () { part = 'storage'; K.render(); } } }),
-      ]),
-      findBox(wrap),
-      part !== 'storage' ? chipRow(zones) : null,
-      el('div', { class: 'banner info findmiss', hidden: true }),
-    ]));
+    if (part !== 'storage') wrap.appendChild(chipRow(zones));
 
     if (part === 'storage') {
       const items = S.items.filter(function (i) { return !isFood(i); }).sort(function (a, b) { return a.catTh.localeCompare(b.catTh, 'th') || a.name.localeCompare(b.name, 'th'); });
@@ -629,7 +561,6 @@
         const list = items.filter(function (i) { return i.catTh === c; });
         wrap.appendChild(zoneSection('cat:' + c, c, list.length, '', list.map(itemCard)));
       });
-      applyFind(wrap);
       return wrap;
     }
 
@@ -651,36 +582,33 @@
     });
     if (chip === 'soon' && !items.some(isSoon)) wrap.appendChild(el('div', { class: 'list empty', text: 'ไม่มีของใกล้หมดอายุ 👍' }));
     wrap.appendChild(el('p', { class: 'hint', text: 'แตะที่รายการเพื่อ ✅ ใช้ / 🗑 ทิ้ง / ❄️ ย้าย · แตะหัวข้อเพื่อพับเก็บ' }));
-    applyFind(wrap);
     return wrap;
   }
 
   K.tab({
-    id: 'fridge', icon: '🥢', label: 'ของกิน', render: renderFridge, banner: cookBanner,
+    id: 'fridge', icon: '🥢', label: 'ของกิน', render: function () { return renderFridge('fridge'); }, banner: cookBanner,
     afterLoad: function () { if (cook && cook.pending) sendCook(); },   // reopened with an unsent batch: send it now
     badge: function () { return K.S.items.filter(function (i) { return i.loc !== 'Freezer' && !K.noExp(i.loc) && i.left !== null && i.left <= K.S.meta.alertDays; }).length; },
     urgent: function () { return K.S.items.some(function (i) { return !K.noExp(i.loc) && i.left !== null && i.left <= 0; }); },   // expired or expires today
   });
 
-  /* ---------------- last stock check line (ตู้เย็น landing, v14.0) ---------------- */
+  K.tab({ id: 'storage', icon: '🧴', label: 'ของใช้', render: function () { return renderFridge('storage'); } });
+
+  /* ---------------- last stock check (v14.0; v33.0: the line became an amber dot on the เช็กของ card) ---------------- */
   function daysAgo(ymd) {
     return Math.round((Date.parse(K.S.meta.today + 'T00:00:00Z') - Date.parse(ymd + 'T00:00:00Z')) / 864e5);
   }
-  function lastCheckLine() {
+  function checkDue() {
     const m = K.S.meta;
-    if (!m || !('lastCheck' in m)) return null;   // an older server: no line
-    const lc = m.lastCheck, due = m.checkOverdueDays || 7;
-    let text, hot = false;
-    if (!lc) { text = 'ยังไม่เคยเช็กของ'; hot = true; }
-    else {
-      const d = daysAgo(lc.ymd);
-      if (d >= due) { text = 'ไม่ได้เช็กของมา ' + d + ' วันแล้ว'; hot = true; }
-      else text = 'เช็กของล่าสุด: ' + (d <= 0 ? 'วันนี้' : d === 1 ? 'เมื่อวาน' : d + ' วันก่อน') + (lc.by ? ' (' + lc.by + ')' : '');
-    }
-    return el('div', { class: 'lastcheck' + (hot ? ' due' : '') }, [
-      el('span', { text: '📋 ' + text }),
-      K.canEdit() ? el('button', { class: 'btn small' + (hot ? ' primary' : ''), type: 'button', text: 'เช็กเลย', on: { click: function () { K.go('stock'); } } }) : null,
-    ]);
+    if (!m || !('lastCheck' in m)) return false;   // an older server: no state
+    if (!m.lastCheck) return true;                 // never checked
+    return daysAgo(m.lastCheck.ymd) >= (m.checkOverdueDays || 7);
+  }
+  function lastCheckText() {
+    const lc = K.S.meta && K.S.meta.lastCheck;
+    if (!lc) return 'ยังไม่เคยเช็กของ';
+    const d = daysAgo(lc.ymd);
+    return 'เช็กล่าสุด: ' + (d <= 0 ? 'วันนี้' : d === 1 ? 'เมื่อวาน' : d + ' วันก่อน') + (lc.by ? ' (' + lc.by + ')' : '');
   }
 
   /* ---------------- เช็กของ (v14.0) ---------------- */
@@ -876,6 +804,7 @@
     const wrap = el('div');
     wrap.appendChild(el('div', { class: 'checkhead' }, [
       el('p', { class: 'big', text: 'แตะเฉพาะของที่ไม่ตรง' }),
+      el('div', { class: 'prog', text: lastCheckText() }),
       el('div', { class: 'prog', text: 'เช็กแล้ว ' + doneN + '/' + zones.length + ' โซน' + (n ? ' · แก้ไว้ ' + n + ' รายการ' : '') }),
     ]));
     if (chk.pending) wrap.appendChild(el('div', { class: 'banner warn', text: chkSending ? '⏳ กำลังบันทึก…' : '⚠️ ยังไม่ได้บันทึก (สัญญาณอ่อน) กด "ส่งอีกครั้ง" ได้เลย ไม่บันทึกซ้ำ' }));

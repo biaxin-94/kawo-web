@@ -339,3 +339,9 @@ button.row { width: 100%; text-align: left; }
 /* v23.0: ประวัติ › an entry an admin undid stays, dimmed; the preview's lines */
 .hist .row.undone .main { opacity: .6; }
 .undo-lines { margin: 8px 0 4px; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+
+/* ---------- v33.0: lighter ตู้เย็น page ---------- */
+.actcard.att { background: var(--warn-bg); box-shadow: 0 0 0 1.5px var(--bar-soon); }
+.actcard .attdot { position: absolute; right: 8px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: #d98a1f; border: 2px solid var(--card); }
+.actcard { min-height: 76px; }
+.zone .row .main .sub { display: inline; margin-left: 6px; }   /* category on the name line */

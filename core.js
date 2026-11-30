@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '32.3';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '33.0';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -395,11 +395,11 @@
 
   /* ---------------- tabs + rendering ---------------- */
   /*
-   * v12.0 layout: exactly 4 tabs in the bottom bar (fridge = landing, shop, chores, history). Every other page is a
+   * v12.0 layout: 5 tabs in the bottom bar (v33.0: fridge = landing, storage = ของใช้, shop, chores, history). Every other page is a
    * tab with nav: false: เช็กของ and ทำอะไรกินดี open from ตู้เย็น (parent: 'fridge', with a ← back bar), all
    * settings open from ⚙️ in the top corner. A future page goes inside one of the 4 tabs or under ⚙️.
    */
-  const TAB_ORDER = ['fridge', 'shop', 'chores', 'history', 'stock', 'setup', 'cook', 'settings'];
+  const TAB_ORDER = ['fridge', 'storage', 'shop', 'chores', 'history', 'stock', 'setup', 'cook', 'settings'];
   const LANDING = 'fridge';
   let lastMain = LANDING;   // where ← goes back to from ⚙️
   K.tab = function (t) {

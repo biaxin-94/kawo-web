@@ -13,6 +13,16 @@
   const her = function () { return (K.S.meta && K.S.meta.persona && K.S.meta.persona.name) || 'กะวอ'; };   // v11.0 household (else: a server without households)
   const ROLE_OPTS = [{ v: 'admin', t: 'ผู้ดูแลบ้าน' }, { v: 'editor', t: 'แก้ไขได้' }, { v: 'viewer', t: 'ดูอย่างเดียว' }];
   let dictQuery = '';
+  let dictOnly = null;   // v34.1: [{name, unit}] from สถิติ "N อย่างยังไม่มีราคา" (only those still without that price are listed)
+  // The stock unit an item still needs a price for ('' = none needed now). No unit = its usual unit, else ชิ้น.
+  const missingUnit = function (d) {
+    const hit = (dictOnly || []).filter(function (x) { return x.name === d.name; })[0];
+    if (!hit) return '';
+    const p = d.prices || {}, u = hit.unit === 'ชิ้น' ? '' : hit.unit;
+    if (u) return p[u] === undefined ? u : '';
+    if (d.unit && p[d.unit] !== undefined) return '';
+    return d.unit ? d.unit : (p['ชิ้น'] === undefined ? 'ชิ้น' : '');
+  };
 
   const field = function (label, input) { return el('label', { class: 'field' }, [el('span', { text: label }), input]); };
   const select = function (options, value) {
@@ -103,9 +113,11 @@
 
   /* ---------------- ของ (Dictionary) ---------------- */
   let NATIONAL = null;   // v34.0: [[names], 'units', {unit: ฿}] from the server, loaded once for เพิ่มของใหม่
-  function dictForm(d) {
+  function dictForm(d, seed) {
     const meta = K.S.meta, isNew = !d;
-    d = d || { name: '', aliases: '', cat: 'Other', loc: 'Fridge', type: 'piece', unit: '', defQty: null, fridge: null, chill: null, freezer: null };
+    // v34.1 seed {name, unit}: an item in stock that is not in the list yet (from สถิติ "ยังไม่มีราคา")
+    d = d || { name: seed ? seed.name : '', aliases: '', cat: seed && seed.cat ? seed.cat : 'Other', loc: seed ? '' : 'Fridge', type: 'piece', unit: '', units: seed && seed.unit && seed.unit !== 'ชิ้น' ? [seed.unit] : [],
+      defQty: null, fridge: null, chill: null, freezer: null };
     K.sheet(function (close) {
       const can = K.canEdit();
       const name = el('input', { value: d.name, maxlength: '40', placeholder: 'เช่น ไก่' });
@@ -130,7 +142,12 @@
         .map(function (l) { return { v: l.id, t: l.icon + ' ' + l.th }; })), d.loc);
       const type = select(meta.types.map(function (t) { return { v: t.id, t: t.th }; }), d.type);
       // v22.0 (Idea E): 1-4 buying units, the first one is the usual one ("แพ็ค, กก., ชิ้น")
-      const unit = el('input', { value: (d.units && d.units.length ? d.units : (d.unit ? [d.unit] : [])).join(', '), maxlength: '60', placeholder: 'เช่น แพ็ค, กก., ชิ้น' });
+      // v34.1: opened from "ยังไม่มีราคา": the unit in stock joins the list if it is missing, so it gets a price box
+      const units0 = d.units && d.units.length ? d.units.slice() : (d.unit ? [d.unit] : []);
+      const need = isNew ? '' : missingUnit(d);
+      const addedUnit = need && need !== 'ชิ้น' && units0.indexOf(need) < 0 && units0.length < 4 ? need : '';
+      if (addedUnit) units0.push(addedUnit);
+      const unit = el('input', { value: units0.join(', '), maxlength: '60', placeholder: 'เช่น แพ็ค, กก., ชิ้น' });
       const defQty = numInput(d.defQty, '1');
       const fridge = numInput(d.fridge, 'ตามประเภท'), chill = numInput(d.chill, '-'), freezer = numInput(d.freezer, 'ไม่แช่');
       const pantry = numInput(d.pantry, 'เท่าตู้เย็น');
@@ -144,6 +161,7 @@
       const priceUnits = function () { const us = unitsNow(); return us.length ? us : (type.value === 'piece' ? ['ชิ้น'] : []); };   // no unit = per ชิ้น
       const nationalNote = el('div', { class: 'hint', hidden: true, text: 'ใส่ราคาประมาณทั่วไปให้แล้ว แก้ได้' });
       priceField.appendChild(nationalNote);
+      if (addedUnit) priceField.appendChild(el('div', { class: 'hint', text: 'เพิ่มหน่วย ' + addedUnit + ' ให้แล้ว เพราะของในบ้านใช้หน่วยนี้' }));
       const drawPrices = function () {
         const us = priceUnits();
         priceBoxes.replaceChildren.apply(priceBoxes, us.length ? us.map(function (u) {
@@ -174,6 +192,7 @@
         name.addEventListener('change', fillNational);
         unit.addEventListener('change', fillNational);
         if (!NATIONAL) K.call('priceList', {}).then(function (res) { if (res && res.ok && res.data) { NATIONAL = res.data.list || []; fillNational(); } });
+        else if (seed) setTimeout(fillNational, 0);
       }
       drawPrices();
       const sync = function () { unitField.hidden = type.value === 'serving'; defField.hidden = type.value === 'flag'; priceField.hidden = type.value === 'serving' || type.value === 'flag'; drawPrices(); };
@@ -213,11 +232,22 @@
       const q = dictQuery.trim().toLowerCase();
       // v10.0: items กะวอ added from a chat menu are flagged "ต้องตรวจ" and listed first; saving the form clears the flag
       const list = K.S.dict.filter(function (d) { return !q || d.name.toLowerCase().indexOf(q) >= 0 || d.aliases.toLowerCase().indexOf(q) >= 0; })
+        .filter(function (d) { return !dictOnly || !!missingUnit(d); })
         .sort(function (a, b) { return (b.review ? 1 : 0) - (a.review ? 1 : 0); });
+      const missing = (dictOnly || []).filter(function (x) { return !K.S.dict.some(function (d) { return d.name === x.name; }); });
       const typeTh = {}; K.S.meta.types.forEach(function (t) { typeTh[t.id] = t.th; });
       const reviewN = K.S.dict.filter(function (d) { return d.review; }).length;
       box.replaceChildren(
+        dictOnly ? el('div', { class: 'banner info filterbar' }, [
+          el('span', { text: list.length || missing.length
+            ? '💰 ของในบ้านที่ยังไม่มีราคา แตะเพื่อใส่ราคาประมาณ' : '💰 ใส่ราคาครบแล้ว' }),
+          el('button', { class: 'btn small', type: 'button', text: 'ดูทั้งหมด', on: { click: function () { dictOnly = null; draw(); } } })]) : el('span'),
         reviewN ? el('div', { class: 'banner warn', text: '🆕 ' + her() + 'เพิ่มของใหม่จากเมนู ' + reviewN + ' อย่าง แตะเพื่อตรวจวันหมดอายุ หน่วย และที่เก็บ แล้วกดบันทึก' }) : el('span'),
+        // v34.1: in stock but not in the list at all: tap = เพิ่มของใหม่ with the name and unit filled in
+        missing.length ? K.group('ยังไม่อยู่ในรายการของ', missing.map(function (x) {
+          return el('button', { class: 'row', type: 'button', on: { click: function () { dictForm(null, x); } } }, [
+            el('div', { class: 'main' }, [x.name, el('span', { class: 'sub', text: 'แตะเพื่อเพิ่มเข้ารายการและใส่ราคา' })]), el('span', { class: 'end', text: '＋' })]);
+        })) : el('span'),
         K.group('ของ (' + list.length + ')', list.slice(0, 150).map(function (d) {
           const bits = [K.catTh(d.cat), d.loc ? K.locTh(d.loc) : 'ตามประเภท', typeTh[d.type] + (d.units && d.units.length ? ' (' + d.units.join(', ') + ')' : d.unit ? ' (' + d.unit + ')' : '') + (d.defQty ? ' ปกติ ' + d.defQty : '')];
           return el('button', { class: 'row' + (d.review ? ' soon' : ''), type: 'button', on: { click: function () { dictForm(d); } } }, [
@@ -464,11 +494,14 @@
     const subs = SUBS.filter(function (s) { return !s.show || s.show(); });
     if (!subs.some(function (s) { return s.id === sub; })) sub = subs[0].id;
     wrap.appendChild(el('div', { class: 'seg', role: 'group' }, subs.map(function (s) {
-      return el('button', { type: 'button', 'aria-pressed': String(s.id === sub), text: s.label, on: { click: function () { sub = s.id; K.render(); } } });
+      return el('button', { type: 'button', 'aria-pressed': String(s.id === sub), text: s.label, on: { click: function () { sub = s.id; dictOnly = null; K.render(); } } });
     })));
     subs.filter(function (s) { return s.id === sub; })[0].render(wrap);
     return wrap;
   }
+
+  // v34.1: from สถิติ: ⚙️ › ของ showing only the food in stock that has no price yet
+  K.showUnpriced = function (names) { sub = 'dict'; dictQuery = ''; dictOnly = names.slice(); K.go('settings'); K.render(); };
 
   K.tab({ id: 'settings', icon: '⚙️', label: 'ตั้งค่า', render: render, nav: false });   // opened from ⚙️ (top corner)
 })();

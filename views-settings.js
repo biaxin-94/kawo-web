@@ -102,6 +102,7 @@
   }
 
   /* ---------------- ของ (Dictionary) ---------------- */
+  let NATIONAL = null;   // v34.0: [[names], 'units', {unit: ฿}] from the server, loaded once for เพิ่มของใหม่
   function dictForm(d) {
     const meta = K.S.meta, isNew = !d;
     d = d || { name: '', aliases: '', cat: 'Other', loc: 'Fridge', type: 'piece', unit: '', defQty: null, fridge: null, chill: null, freezer: null };
@@ -140,22 +141,48 @@
       const priceField = el('div', { class: 'field' }, [el('span', { text: 'ราคาประมาณ (บาท ต่อหน่วย)' }), priceBoxes]);
       priceField.appendChild(el('div', { class: 'hint', text: 'ใช้คิดมูลค่าของในบ้านและหน้าสถิติ ไม่ต้องเป๊ะ' }));
       const unitsNow = function () { return unit.value.split(/[,，\/]/).map(function (u) { return u.trim(); }).filter(String).slice(0, 4); };
+      const priceUnits = function () { const us = unitsNow(); return us.length ? us : (type.value === 'piece' ? ['ชิ้น'] : []); };   // no unit = per ชิ้น
+      const nationalNote = el('div', { class: 'hint', hidden: true, text: 'ใส่ราคาประมาณทั่วไปให้แล้ว แก้ได้' });
+      priceField.appendChild(nationalNote);
       const drawPrices = function () {
-        const us = unitsNow();
+        const us = priceUnits();
         priceBoxes.replaceChildren.apply(priceBoxes, us.length ? us.map(function (u) {
           const box = el('input', { type: 'text', inputmode: 'decimal', value: prices[u] !== undefined ? String(prices[u]) : '', placeholder: '-', 'aria-label': 'ราคาต่อ ' + u });
           box.addEventListener('input', function () { prices[u] = box.value.trim(); });
           return el('div', { class: 'price' }, [el('span', { text: '฿' }), box, el('span', { class: 'sub', text: 'ต่อ ' + u })]);
         }) : [el('div', { class: 'hint', text: 'ใส่หน่วยที่ซื้อก่อน แล้วใส่ราคาได้' })]);
       };
-      unit.addEventListener('input', drawPrices); drawPrices();
-      const sync = function () { unitField.hidden = type.value === 'serving'; defField.hidden = type.value === 'flag'; priceField.hidden = type.value === 'serving' || type.value === 'flag'; };
+      unit.addEventListener('input', drawPrices);
+      // v34.0: a new item whose name is on the national list gets its units (if empty) and prices filled in; editable
+      let autoUnits = null, autoPrices = {};
+      const fillNational = function () {
+        if (!isNew || !NATIONAL) return;
+        Object.keys(autoPrices).forEach(function (u) { if (String(prices[u]) === String(autoPrices[u])) delete prices[u]; });
+        if (autoUnits !== null && unit.value === autoUnits) unit.value = '';
+        autoPrices = {}; autoUnits = null;
+        const key = name.value.trim().toLowerCase(), hit = key ? NATIONAL.filter(function (r) { return r[0].some(function (n) { return n.toLowerCase() === key; }); })[0] : null;
+        if (hit) {
+          if (!unit.value.trim() && hit[1]) { unit.value = hit[1]; autoUnits = hit[1]; }
+          priceUnits().forEach(function (u) {
+            if ((prices[u] === undefined || prices[u] === '') && hit[2][u] !== undefined) { prices[u] = String(hit[2][u]); autoPrices[u] = prices[u]; }
+          });
+        }
+        nationalNote.hidden = !Object.keys(autoPrices).length;
+        drawPrices();
+      };
+      if (isNew) {
+        name.addEventListener('change', fillNational);
+        unit.addEventListener('change', fillNational);
+        if (!NATIONAL) K.call('priceList', {}).then(function (res) { if (res && res.ok && res.data) { NATIONAL = res.data.list || []; fillNational(); } });
+      }
+      drawPrices();
+      const sync = function () { unitField.hidden = type.value === 'serving'; defField.hidden = type.value === 'flag'; priceField.hidden = type.value === 'serving' || type.value === 'flag'; drawPrices(); };
       type.addEventListener('change', sync); sync();
       const save = function () {
         close();
         K.write('dictSave', { row: isNew ? null : d.row, from: isNew ? undefined : d.name, name: name.value.trim(), aliases: aliases.value, cat: cat.value, loc: loc.value, type: type.value,
           units: unit.value, defQty: defQty.value, fridge: fridge.value, chill: chill.value, freezer: freezer.value, pantry: pantry.value,
-          prices: unitsNow().reduce(function (o, u) { o[u] = prices[u] === undefined ? '' : prices[u]; return o; }, {}) });
+          prices: priceUnits().reduce(function (o, u) { o[u] = prices[u] === undefined ? '' : prices[u]; return o; }, {}) });
       };
       return [
         el('h3', { text: isNew ? 'เพิ่มของใหม่' : d.name }),

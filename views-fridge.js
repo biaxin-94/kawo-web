@@ -502,7 +502,7 @@
 
   /**
    * v34.0: one quiet grey line above the chips: "ของในบ้าน ~฿2,350 · พอกิน ~5 วัน" (tap = ประวัติ › สถิติ) and, from ฿50, amber
-   * "⚠️ ~฿180 ใกล้เสีย ›" (tap = the ⏰ ใกล้หมดอายุ chip, items due within 2 days). Hidden while nothing has a price.
+   * "⚠️ ~฿180 ใกล้เสีย/เลยวันแล้ว ›" (tap = the ⏰ ใกล้หมดอายุ chip, items due within 2 days). Hidden while nothing has a price.
    */
   function valueLine() {
     const v = K.S.value;
@@ -511,7 +511,7 @@
     return el('div', { class: 'valueline' }, [
       el('button', { class: 'vl-main', type: 'button', text: 'ของในบ้าน ~฿' + K.baht(v.total) + days, 'aria-label': 'ของในบ้านประมาณ ' + K.baht(v.total) + ' บาท ดูสถิติ',
         on: { click: function () { if (K.showStats) K.showStats(); } } }),
-      v.risk >= (v.riskMin || 50) ? el('button', { class: 'vl-risk', type: 'button', text: '⚠️ ~฿' + K.baht(v.risk) + ' ใกล้เสีย ›',
+      v.risk >= (v.riskMin || 50) ? el('button', { class: 'vl-risk', type: 'button', text: '⚠️ ~฿' + K.baht(v.risk) + ' ใกล้เสีย/เลยวันแล้ว ›',
         on: { click: function () { chip = 'soon'; K.store.set(K.hkey('chip.v1'), chip); K.render(); } } }) : null,
     ]);
   }

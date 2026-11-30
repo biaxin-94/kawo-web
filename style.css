@@ -1,3 +1,7 @@
+/* Loma (NECTEC Thai National Font, GPL v2+ with font exception: fonts/LICENSE-Loma.txt). Self-hosted, Thai + Latin only (~50 KB).
+   If the file fails to load the page falls back to Noto Sans Thai, then the phone's own font. */
+@font-face { font-family: "Loma"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/Loma.woff2") format("woff2"); }
+@font-face { font-family: "Loma"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/Loma-Bold.woff2") format("woff2"); }
 /*
  * กะวอ v15.0: calm watercolor palette (from พี่เพ็ญ's portrait). Every colour is a token here; no colour is written
  * anywhere else. Light by default, dark when the phone is in dark mode. All text pairs pass WCAG AA (4.5:1).
@@ -49,7 +53,7 @@
 html, body { margin: 0; }
 body {
   background: var(--bg); color: var(--text);
-  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif;
+  font: 16px/1.45 "Loma", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", "Sarabun", sans-serif;
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
   -webkit-tap-highlight-color: transparent;
 }

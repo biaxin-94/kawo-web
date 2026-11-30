@@ -358,6 +358,10 @@ button.row { width: 100%; text-align: left; }
 .vl-main { color: var(--muted); flex: 0 1 auto; white-space: nowrap; }
 .vl-risk { color: var(--warn-text); font-weight: 600; flex: 0 0 auto; white-space: nowrap; }
 .stats { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.stats .unpriced { background: none; border: 0; font: inherit; font-size: 14px; color: var(--muted); text-align: center;
+  padding: 10px 8px; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.filterbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.filterbar .btn { white-space: nowrap; }
 .scard { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-card); }
 .scard .st { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
 .scard .st:not(:first-child) { margin-top: 14px; }

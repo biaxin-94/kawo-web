@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '32.2';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '34.1';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -63,6 +63,8 @@
     return qty > 1 ? '×' + K.fmtQty(qty) : qty < 1 ? K.fmtQty(qty) : '';
   };
   /** v22.0: 0.5 -> "½", 1.25 -> "1¼" (same as the server's fmtQty). */
+  /** v34.0: 2350 -> "2,350" (every ฿ on the page is an estimate: callers add ~ / ประมาณ). */
+  K.baht = function (n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
   K.fmtQty = function (n) {
     n = Number(n) || 0;
     const whole = Math.floor(n + 1e-9), part = Math.round((n - whole) * 4), f = ['', '¼', '½', '¾'][part] || '';
@@ -395,11 +397,11 @@
 
   /* ---------------- tabs + rendering ---------------- */
   /*
-   * v12.0 layout: exactly 4 tabs in the bottom bar (fridge = landing, shop, chores, history). Every other page is a
+   * v12.0 layout: 5 tabs in the bottom bar (v33.0: fridge = landing, storage = ของใช้, shop, chores, history). Every other page is a
    * tab with nav: false: เช็กของ and ทำอะไรกินดี open from ตู้เย็น (parent: 'fridge', with a ← back bar), all
    * settings open from ⚙️ in the top corner. A future page goes inside one of the 4 tabs or under ⚙️.
    */
-  const TAB_ORDER = ['fridge', 'shop', 'chores', 'history', 'stock', 'setup', 'cook', 'settings'];
+  const TAB_ORDER = ['fridge', 'storage', 'shop', 'chores', 'history', 'stock', 'setup', 'cook', 'settings'];
   const LANDING = 'fridge';
   let lastMain = LANDING;   // where ← goes back to from ⚙️
   K.tab = function (t) {
@@ -550,6 +552,8 @@
     // v24.3: the LINE ตู้เย็น card's 📱 button opens the app on the main list with the "ทั้งหมด" filter (&page=all)
     // v32.2: the 🛒 ซื้อของในแอป buttons (plan, list, alert) open the app on the ซื้อของ tab (&page=shop)
     if (ok && new URLSearchParams(location.search).get('page') === 'shop') K.go('shop');
+    // v34.0: the LINE monthly card's 📊 ดูสถิติ opens ประวัติ › สถิติ (&page=stats)
+    if (ok && new URLSearchParams(location.search).get('page') === 'stats' && K.showStats) K.showStats();
     if (ok && new URLSearchParams(location.search).get('page') === 'all') { K.go('fridge'); if (K.showZone) K.showZone('all'); }
   };
 })();

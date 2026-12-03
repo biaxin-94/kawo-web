@@ -392,3 +392,8 @@ button.row { width: 100%; text-align: left; }
 .prices .price { display: flex; align-items: center; gap: 6px; }
 .prices .price input { width: 96px; }
 .prices .price .sub { margin: 0; }
+
+/* v36.2: floating + on ของกิน */
+.fab { position: fixed; right: 16px; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); z-index: 8; width: 60px; height: 60px; border: 0; border-radius: 16px;
+  background: var(--accent); color: var(--accent-text); font-size: 34px; line-height: 1; font-weight: 400; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+.fab:active { transform: scale(.96); }

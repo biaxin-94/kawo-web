@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '34.3';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '36.2';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -371,7 +371,9 @@
           return el('button', { class: 'row', type: 'button', on: { click: function () { close(); onPick(d); } } }, [
             el('div', { class: 'main' }, [d.name, el('span', { class: 'sub', text: K.catTh(d.cat) + (d.aliases ? ' · ' + d.aliases : '') })]),
           ]);
-        }) : [el('div', { class: 'empty', text: 'ไม่เจอ ' + (q ? '"' + input.value.trim() + '"' : '') + ' (เพิ่มของใหม่ได้ที่ ตั้งค่า › ของ)' })]);
+        }) : (q && K.newItemFromPicker && K.canEdit() ? [el('div', { class: 'empty', text: 'ยังไม่มี "' + input.value.trim() + '" ในรายชื่อของ' }),
+          el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: '➕ เพิ่ม "' + input.value.trim() + '" เป็นของใหม่', on: { click: function () { const nm = input.value.trim(); close(); K.newItemFromPicker(nm); } } })])]
+          : [el('div', { class: 'empty', text: 'ไม่เจอ ' + (q ? '"' + input.value.trim() + '"' : '') + ' (เพิ่มของใหม่ได้ที่ ตั้งค่า › ของ)' })]));
       };
       input.addEventListener('input', draw);
       draw();

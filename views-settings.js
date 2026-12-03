@@ -112,9 +112,11 @@
   }
 
   /* ---------------- ของ (Dictionary) ---------------- */
+  let returnToShop = false;   // v36.2: เพิ่มของใหม่ opened from the ซื้อของ picker: go back there after saving
   let NATIONAL = null;   // v34.0: [[names], 'units', {unit: ฿}] from the server, loaded once for เพิ่มของใหม่
   function dictForm(d, seed) {
     const meta = K.S.meta, isNew = !d;
+    const back = isNew && returnToShop; returnToShop = false;
     // v34.1 seed {name, unit}: an item in stock that is not in the list yet (from สถิติ "ยังไม่มีราคา")
     d = d || { name: seed ? seed.name : '', aliases: '', cat: seed && seed.cat ? seed.cat : 'Other', loc: seed ? '' : 'Fridge', type: 'piece', unit: '', units: seed && seed.unit && seed.unit !== 'ชิ้น' ? [seed.unit] : [],
       defQty: null, fridge: null, chill: null, freezer: null };
@@ -201,7 +203,7 @@
         close();
         K.write('dictSave', { row: isNew ? null : d.row, from: isNew ? undefined : d.name, name: name.value.trim(), aliases: aliases.value, cat: cat.value, loc: loc.value, type: type.value,
           units: unit.value, defQty: defQty.value, fridge: fridge.value, chill: chill.value, freezer: freezer.value, pantry: pantry.value,
-          prices: priceUnits().reduce(function (o, u) { o[u] = prices[u] === undefined ? '' : prices[u]; return o; }, {}) });
+          prices: priceUnits().reduce(function (o, u) { o[u] = prices[u] === undefined ? '' : prices[u]; return o; }, {}) }).then(function (res) { if (back && res && res.ok) K.go('shop'); });   // v36.2: came from the add-to-fridge picker
       };
       return [
         el('h3', { text: isNew ? 'เพิ่มของใหม่' : d.name }),
@@ -502,6 +504,9 @@
 
   // v34.1: from สถิติ: ⚙️ › ของ showing only the food in stock that has no price yet
   K.showUnpriced = function (names) { sub = 'dict'; dictQuery = ''; dictOnly = names.slice(); K.go('settings'); K.render(); };
+
+  // v36.2: ซื้อของ picker found no match: open เพิ่มของใหม่ with the typed name, then return to ซื้อของ
+  K.newItemFromPicker = function (name) { returnToShop = true; sub = 'dict'; dictQuery = ''; dictOnly = null; K.go('settings'); dictForm(null, { name: name }); };
 
   K.tab({ id: 'settings', icon: '⚙️', label: 'ตั้งค่า', render: render, nav: false });   // opened from ⚙️ (top corner)
 })();

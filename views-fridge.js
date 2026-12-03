@@ -599,6 +599,11 @@
     });
     if (chip === 'soon' && !items.some(isSoon)) wrap.appendChild(el('div', { class: 'list empty', text: 'ไม่มีของใกล้หมดอายุ 👍' }));
     wrap.appendChild(el('p', { class: 'hint', text: 'แตะที่รายการเพื่อ ✅ ใช้ / 🗑 ทิ้ง / ❄️ ย้าย · แตะหัวข้อเพื่อพับเก็บ' }));
+    // v36.2: floating + = add food to the fridge (editors only; not in cook mode: that returned earlier)
+    if (K.canEdit() && K.addToFridge) {
+      wrap.appendChild(el('div', { class: 'pad-bottom' }));
+      wrap.appendChild(el('button', { class: 'fab', type: 'button', 'aria-label': 'เพิ่มของเข้าตู้', text: '+', on: { click: function () { K.addToFridge(); } } }));
+    }
     return wrap;
   }
 

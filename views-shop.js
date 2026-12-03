@@ -109,7 +109,7 @@
 
   function renderPlan(wrap) {
     const list = K.S.list;
-    wrap.appendChild(el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', disabled: !can(), text: '+ เพิ่มของ', on: { click: addToList } })]));
+    wrap.appendChild(el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', disabled: !can(), text: '+ เพิ่มในรายการซื้อ', on: { click: addToList } })]));
     if (!list.length) wrap.appendChild(el('p', { class: 'status', text: 'รายการซื้อว่างอยู่' }));
     const line = stockLines();
     grouped(list, function (r) {
@@ -144,7 +144,7 @@
   }
 
   function addExtra() {
-    K.pickItem('ซื้อเพิ่ม (นอกรายการ)', function (d) {
+    K.pickItem('เพิ่มของเข้าตู้', function (d) {
       // v24.0: cooked food (แกง, ข้าวสุก ...) can keep its own number of days in the fridge
       const cooked = d.cat === 'Cooked';
       const go = function (qty, unit, days) {
@@ -166,8 +166,8 @@
   function renderStore(wrap) {
     const list = K.S.list;
     const pickedN = Object.keys(shop.picks).length + shop.extras.length;
-    wrap.appendChild(el('p', { class: 'hint', text: 'แตะเพื่อติ๊กว่าหยิบแล้ว · แตะ ✏️ แก้จำนวน · ติ๊กเก็บไว้ในเครื่อง สัญญาณหายก็ไม่หาย' }));
-    if (!list.length) wrap.appendChild(el('p', { class: 'status', text: 'ไม่มีของในรายการ ซื้ออะไรมาก็กด + ซื้อเพิ่ม' }));
+    wrap.appendChild(el('p', { class: 'hint', text: 'ซื้อมาแล้ว หรือมีคนให้มา: ติ๊กของในรายการ หรือกด + เพิ่มของเข้าตู้ แล้วกด ยืนยัน' }));
+    if (!list.length) wrap.appendChild(el('p', { class: 'status', text: 'ไม่มีของในรายการ ได้ของอะไรมาก็กด + เพิ่มของเข้าตู้' }));
     const line = stockLines();
     grouped(list, function (r) {
       const picked = shop.picks[r.name] !== undefined;
@@ -181,14 +181,17 @@
       ]);
     }).forEach(function (n) { wrap.appendChild(n); });
 
-    wrap.appendChild(K.group('➕ ซื้อเพิ่ม (นอกรายการ)', shop.extras.length ? shop.extras.map(function (x, i) {
+    wrap.appendChild(K.group('➕ ของอื่นที่ได้มา (นอกรายการ)', shop.extras.length ? shop.extras.map(function (x, i) {
       return el('div', { class: 'row nodate picked' }, [
         el('span', { class: 'check', text: '✓' }),
         el('div', { class: 'main', text: label(x.name, x.qty, x.unit) + (x.days ? ' · เก็บ ' + x.days + ' วัน' : '') }),
         el('button', { class: 'pill', type: 'button', text: 'เอาออก', on: { click: function () { shop.extras.splice(i, 1); save(); K.render(); } } }),
       ]);
     }) : [el('div', { class: 'empty', text: 'ยังไม่มี' })]));
-    wrap.appendChild(el('div', { class: 'btns' }, [el('button', { class: 'btn', type: 'button', disabled: !can(), text: '+ ซื้อเพิ่ม', on: { click: addExtra } })]));
+    wrap.appendChild(el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', disabled: !can(), text: '+ เพิ่มของเข้าตู้', on: { click: addExtra } })]));
+    // v36.2: LINE long-list tip (4+ lines go through the one-message bulk add)
+    const who = (K.S.meta && K.S.meta.persona && K.S.meta.persona.name) || 'กะวอ';
+    wrap.appendChild(el('p', { class: 'hint', style: 'white-space: pre-line', text: '💡 ซื้อมาหลายอย่าง พิมพ์ใน LINE ทีเดียวก็ได้ บรรทัดละอย่าง เช่น\n' + who + ' ซื้อมาแล้ว\nไข่ 10 ฟอง\nหมูสับ 1 แพ็ค\nผักบุ้ง 2 กำ\nส้ม 1 กก.' }));
     wrap.appendChild(el('div', { class: 'pad-bottom' }));
     wrap.appendChild(el('div', { class: 'storebar' }, [
       el('button', { class: 'btn', type: 'button', disabled: !pickedN, text: 'ล้างติ๊ก', on: { click: function () { K.confirmSheet('ล้างติ๊กทั้งหมด?', 'ของที่ติ๊กไว้จะกลับเป็นยังไม่ได้หยิบ', 'ล้าง', function () { shop.picks = {}; shop.units = {}; shop.extras = []; save(); K.render(); }, true); } } }),
@@ -283,12 +286,15 @@
   function render() {
     const wrap = el('div');
     wrap.appendChild(el('div', { class: 'seg', role: 'group' }, [
-      el('button', { type: 'button', 'aria-pressed': String(shop.mode === 'plan'), text: '📝 จดรายการ', on: { click: function () { shop.mode = 'plan'; save(); K.render(); } } }),
-      el('button', { type: 'button', 'aria-pressed': String(shop.mode === 'store'), text: '🛒 อยู่ที่ร้าน', on: { click: function () { shop.mode = 'store'; save(); K.render(); } } }),
+      el('button', { type: 'button', 'aria-pressed': String(shop.mode === 'plan'), text: '📝 ต้องซื้อ', on: { click: function () { shop.mode = 'plan'; save(); K.render(); } } }),
+      el('button', { type: 'button', 'aria-pressed': String(shop.mode === 'store'), text: '🧊 เก็บเข้าตู้', on: { click: function () { shop.mode = 'store'; save(); K.render(); } } }),
     ]));
     if (shop.mode === 'store') renderStore(wrap); else renderPlan(wrap);
     return wrap;
   }
+
+  // v36.2: the ของกิน page's floating + opens the add-to-fridge picker here
+  K.addToFridge = function () { shop.mode = 'store'; save(); K.go('shop'); addExtra(); };
 
   K.tab({
     id: 'shop', icon: '🛒', label: 'ซื้อของ', render: render,

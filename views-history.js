@@ -15,7 +15,7 @@
   ];
   const ACTION_TH = { add: 'เพิ่ม', shopping_confirm: 'ซื้อเข้าตู้', use: 'ใช้', toss: 'ทิ้ง', move: 'ย้าย',
     stock_check_remove: 'หมดแล้ว (เช็กของ)', stock_check_add: 'เจอเพิ่ม (เช็กของ)', expiry_extend: 'ยังดีอยู่ (ต่อวันหมด)', chore_done: 'ทำงานบ้าน',
-    rename: 'แก้ชื่อ', undo: 'เลิกทำ', mixed: 'ทำรายการ' };   // v32.0 rename
+    rename: 'แก้ชื่อ', owner_set: 'เปลี่ยนคนซื้อ', undo: 'เลิกทำ', mixed: 'ทำรายการ' };   // v32.0 rename
   let section = 'history';
   let H = null;            // {days, next, members, items, actions}
   let filters = { item: '', member: '', action: '' };
@@ -59,6 +59,7 @@
       return callOf(g.who) + i.item + (i.detail ? ' (' + callOf(i.detail) + 'บันทึก)' : '');
     }
     if (g.action === 'rename') { const i = g.items[0] || {}; return g.who + ' แก้ชื่อ ' + (i.detail || '') + ' → ' + i.item; }   // v32.0
+    if (g.action === 'owner_set') { const i = g.items[0] || {}; return g.who + ' เปลี่ยนคนซื้อ ' + i.item + (i.detail ? ' (' + i.detail + ')' : ''); }   // v37.0
     const items = g.items.map(itemText).join(', ');
     if (g.recipe) return g.who + ' ทำ' + g.recipe + ': ' + items;
     if (g.batch && g.action === 'shopping_confirm') return g.who + ' ซื้อของเข้าตู้: ' + items;

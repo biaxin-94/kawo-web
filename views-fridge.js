@@ -60,12 +60,13 @@
           K.confirmSheet('ทิ้ง ' + it.name + ' ' + (K.qtyText(it.type, k, it.unit) || '') + ' ใช่ไหม?', 'ถ้ากดผิด กดเลิกทำได้ทันที', '🗑 ทิ้ง', function () { doAct(it, 'toss', null, k); }, true);
         } } }),
       ]));
+      const can2 = can && !K.saving[it.id];
       const toChill = it.loc !== 'Chill' && K.zoneOn('Chill'), toFreezer = K.zoneOn('Freezer');   // v11.0: zones this household uses
       if (!K.noExp(it.loc) && it.loc !== 'Freezer' && (toChill || toFreezer)) {
         const mv = function (dest) { close(); askMove(it, dest); };
         nodes.push(el('div', { class: 'btns' }, [
-          toChill ? el('button', { class: 'btn', type: 'button', disabled: !can, text: '🌡️ ย้ายเข้า Chill', on: { click: function () { mv('Chill'); } } }) : null,
-          toFreezer ? el('button', { class: 'btn', type: 'button', disabled: !can, text: '❄️ ย้ายเข้าช่องฟรีซ', on: { click: function () { mv('Freezer'); } } }) : null,
+          toChill ? el('button', { class: 'btn', type: 'button', disabled: !can2, text: '🌡️ ย้ายเข้า Chill', on: { click: function () { mv('Chill'); } } }) : null,
+          toFreezer ? el('button', { class: 'btn', type: 'button', disabled: !can2, text: '❄️ ย้ายเข้าช่องฟรีซ', on: { click: function () { mv('Freezer'); } } }) : null,
         ]));
       }
       // v24.0: food from ตู้กับข้าว / นอกตู้ (an opened can, a pack) into ตู้เย็น with a short date; never ของใช้
@@ -235,7 +236,9 @@
   async function doAct(it, act, dest, n, days) {
     const payload = { id: it.id, act: act, dest: dest, n: n, expectQty: it.qty };
     if (days) payload.days = days;
-    const res = await K.write('itemAct', payload);
+    K.saving[it.id] = (K.saving[it.id] || 0) + 1;   // v37.3: its ย้าย buttons stay off until the save is answered
+    let res;
+    try { res = await K.write('itemAct', payload); } finally { if (--K.saving[it.id] <= 0) delete K.saving[it.id]; }
     if (res.ok && res.data.ranOut) offerList(res.data.ranOut);
   }
 

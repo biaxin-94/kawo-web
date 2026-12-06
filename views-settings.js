@@ -423,6 +423,57 @@
     ]));
   }
 
+  /* ---------------- 🔔 การเตือนในกลุ่ม LINE (v40.0, admins only, inside ตั้งค่าบ้าน) ---------------- */
+  const DAY_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  const DAY_LONG = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];   // Monday first, as Thai calendars
+  function renderAlerts(wrap) {
+    const a = K.S.meta.alerts;
+    if (!a) return;
+    const plan = a.planDay;
+    const weekdays = DAY_ORDER.filter(function (d) { return d !== plan; });
+    let picked = (a.days === null ? weekdays : a.days).filter(function (d) { return d !== plan; });
+    const presets = [
+      { t: 'ทุกวัน', days: weekdays },
+      { t: 'วันเว้นวัน', days: [2, 4, 6].filter(function (d) { return d !== plan; }) },
+      { t: 'สัปดาห์ละครั้ง', days: [] },
+    ];
+    const same = function (x, y) { return x.length === y.length && x.every(function (d) { return y.indexOf(d) >= 0; }); };
+    const presetRow = el('div', { class: 'seg', role: 'group', 'aria-label': 'ความถี่' });
+    const dayRow = el('div', { class: 'chips alert-days', role: 'group', 'aria-label': 'วันที่เตือน' });
+    const draw = function () {
+      presetRow.replaceChildren.apply(presetRow, presets.map(function (p) {
+        return el('button', { type: 'button', 'aria-pressed': String(same(picked, p.days)), text: p.t, on: { click: function () { picked = p.days.slice(); draw(); } } });
+      }));
+      dayRow.replaceChildren.apply(dayRow, DAY_ORDER.map(function (d) {
+        if (d === plan) return el('button', { class: 'chip', type: 'button', disabled: true, title: 'วันแผนเมนู', text: DAY_TH[d] + ' 📅' });
+        const on = picked.indexOf(d) >= 0;
+        return el('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'aria-label': DAY_LONG[d], text: DAY_TH[d],
+          on: { click: function () { picked = on ? picked.filter(function (x) { return x !== d; }) : picked.concat([d]); draw(); } } });
+      }));
+    };
+    draw();
+    // 06:00-21:00 every 30 minutes
+    const times = [];
+    for (let m = 6 * 60; m <= 21 * 60; m += 30) times.push(('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2));
+    const time = select(times.map(function (t) { return { v: t, t: t }; }), times.indexOf(a.time) >= 0 ? a.time : '17:30');
+    time.setAttribute('aria-label', 'เวลาเตือน');
+    const chores = el('input', { type: 'checkbox', checked: a.chores ? true : null, 'aria-label': 'เตือนงานบ้าน' });
+    wrap.appendChild(K.group('🔔 การเตือนในกลุ่ม LINE', [
+      el('div', { class: 'main', text: 'ของใกล้หมดอายุ' }),
+      presetRow, dayRow,
+      el('div', { class: 'row' }, [el('div', { class: 'main', text: 'เวลา' }), time]),
+      el('p', { class: 'hint', text: 'ส่งเฉพาะวันที่มีของใกล้หมดอายุใหม่ วัน' + DAY_LONG[plan] + 'รวมอยู่ในแผนเมนู' + (a.weekOne ? ' · สัปดาห์แรกเตือนทุกวันก่อน' : '') }),
+      el('label', { class: 'toggle' }, [el('span', { text: 'งานบ้าน' }), chores]),
+      el('p', { class: 'hint', text: 'เปิดแล้วจะเตือนพร้อมของใกล้หมดอายุ ไม่ส่งแยก' }),
+      el('p', { class: 'hint', text: '📅 แผนเมนูประจำสัปดาห์: วัน' + DAY_LONG[plan] + ' ' + a.planTime }),
+      el('p', { class: 'hint', text: '💡 ทุกครั้งที่เตือน ทุกคนในกลุ่มได้ข้อความ เตือนพอดีๆ ดีกว่าเตือนทุกวัน' }),
+      el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: 'บันทึกการเตือน', on: { click: function () {
+        K.write('hhSave', { alertDays: picked.slice(), alertTime: time.value, alertChores: chores.checked });
+      } } })]),
+    ]));
+  }
+
   /* ---------------- ⚙️ ตั้งค่าบ้าน (v11.0, admins only) ---------------- */
   function renderHouse(wrap) {
     const meta = K.S.meta;
@@ -431,6 +482,8 @@
     const name = el('input', { value: meta.houseName || '', maxlength: '40', 'aria-label': 'ชื่อบ้าน' });
     wrap.appendChild(K.group('ชื่อบ้าน', [el('div', { class: 'row' }, [el('div', { class: 'main' }, [name]),
       el('button', { class: 'btn small primary', type: 'button', text: 'บันทึก', on: { click: function () { K.write('hhSave', { name: name.value.trim() }); } } })])]));
+
+    renderAlerts(wrap);   // v40.0 🔔 การเตือน
 
     // chore rotation: tick who takes turns, in member order
     const rot = meta.household || [];

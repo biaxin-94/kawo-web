@@ -19,6 +19,7 @@
     const hit = (dictOnly || []).filter(function (x) { return x.name === d.name; })[0];
     if (!hit) return '';
     const p = d.prices || {}, u = hit.unit === 'ชิ้น' ? '' : hit.unit;
+    if (hit.est && d.priceEst) return u || d.unit || 'ชิ้น';   // v37.2: a guessed price (~) stays listed until someone saves it
     if (u) return p[u] === undefined ? u : '';
     if (d.unit && p[d.unit] !== undefined) return '';
     return d.unit ? d.unit : (p['ชิ้น'] === undefined ? 'ชิ้น' : '');
@@ -242,7 +243,7 @@
       box.replaceChildren(
         dictOnly ? el('div', { class: 'banner info filterbar' }, [
           el('span', { text: list.length || missing.length
-            ? '💰 ของในบ้านที่ยังไม่มีราคา แตะเพื่อใส่ราคาประมาณ' : '💰 ใส่ราคาครบแล้ว' }),
+            ? '💰 ของในบ้านที่ยังไม่มีราคา หรือราคาเดา แตะเพื่อใส่ราคาประมาณ' : '💰 ใส่ราคาครบแล้ว' }),
           el('button', { class: 'btn small', type: 'button', text: 'ดูทั้งหมด', on: { click: function () { dictOnly = null; draw(); } } })]) : el('span'),
         reviewN ? el('div', { class: 'banner warn', text: '🆕 ' + her() + 'เพิ่มของใหม่จากเมนู ' + reviewN + ' อย่าง แตะเพื่อตรวจวันหมดอายุ หน่วย และที่เก็บ แล้วกดบันทึก' }) : el('span'),
         // v34.1: in stock but not in the list at all: tap = เพิ่มของใหม่ with the name and unit filled in

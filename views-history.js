@@ -269,7 +269,7 @@
     // v34.1: only here (never the home page): food in stock with no price, so the ฿ above can be completed
     const unpriced = ST.value && ST.value.unpriced;
     wrap.appendChild(el('div', { class: 'stats' }, [savedCard(), checkCard(), chartCard(), topCard(), badgeCard(),
-      unpriced ? el('button', { class: 'linkbtn unpriced', type: 'button', text: unpriced + ' อย่างยังไม่มีราคา · ใส่ได้ที่ ⚙️ › ของ ›',
+      unpriced ? el('button', { class: 'linkbtn unpriced', type: 'button', text: unpriced + (ST.value.unpricedEst ? ' อย่างยังไม่มีราคา (หรือราคาเดา)' : ' อย่างยังไม่มีราคา') + ' · ใส่ได้ที่ ⚙️ › ของ ›',
         on: { click: function () { if (K.showUnpriced) K.showUnpriced(ST.value.unpricedItems || []); } } }) : null]));
   }
 

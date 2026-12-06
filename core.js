@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '37.2';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '37.3';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -32,6 +32,7 @@
     current: null,
     idToken: null,
     busy: false,
+    saving: {},
   };
 
   /* ---------------- DOM helpers (textContent only: names typed in chat can never inject HTML) ---------------- */
@@ -213,7 +214,14 @@
   K.write = async function (api, args, opts) {
     opts = opts || {};
     if (!K.canEdit()) { K.toast(ERRORS.forbidden, true); return { ok: false, error: 'forbidden' }; }
-    if (K.busy && !opts.force) return { ok: false, error: 'busy' };
+    // v37.3: a tap while another save is running waits its turn (it used to be dropped silently)
+    if (K.busy && !opts.force) {
+      K.toast('รอแป๊บ กำลังบันทึก…');
+      const prev = K.writeQueue || Promise.resolve();
+      const run = prev.then(function () { return K.write(api, args, opts); });
+      K.writeQueue = run.catch(function () {});
+      return run;
+    }
     K.busy = true; K.renderBusy();
     const hh = opts.hh === undefined ? K.hid : opts.hh;
     const res = await K.call(api, args, opts.reqId || K.newReqId(), hh);

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '37.0.1';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '37.1';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',

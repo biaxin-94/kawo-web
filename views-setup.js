@@ -206,7 +206,7 @@
         nodes.push(el('div', { class: 'sumline' }, [el('b', { text: zoneTitle(z) + ': ' }),
           mine.map(function (x) { return x.name + (x.type === 'flag' ? '' : ' ' + K.fmtQty(x.qty) + (x.type === 'serving' ? ' ที่' : x.unit ? ' ' + x.unit : '')) + (x.isNew ? ' (ใหม่)' : ''); }).join(', ')]));
       });
-      nodes.push(el('p', { class: 'hint', text: 'ของที่มีวันหมดอายุ ตั้งไว้ครึ่งหนึ่งของปกติก่อน เพราะไม่รู้ว่าซื้อมาเมื่อไร (ขึ้นป้าย "ไม่ทราบวันซื้อ" จนกว่าจะเช็กของ)' +
+      nodes.push(el('p', { class: 'hint', text: 'ของที่มีวันหมดอายุ ตั้งให้สั้นกว่าปกติเล็กน้อยก่อน เพราะไม่รู้ว่าซื้อมาเมื่อไร (ขึ้นป้าย "ไม่ทราบวันซื้อ" จนกว่าจะเช็กของ)' +
         (fresh ? ' · ของใหม่ ' + fresh + ' อย่าง ตรวจทีหลังได้ใน ตั้งค่า › ของ' : '') }));
       nodes.push(el('div', { class: 'btns' }, [
         el('button', { class: 'btn', type: 'button', text: 'กลับไปแก้', on: { click: close } }),

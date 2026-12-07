@@ -244,7 +244,7 @@
 
   /** After ✅ used the last one (never after 🗑): offer the shopping list. */
   function offerList(name) {
-    K.confirmSheet('🛒 ' + name + ' หมดแล้ว', 'ใส่ในรายการซื้อไหม?', 'ใส่ในรายการ', function () { K.write('listAdd', { name: name }); });
+    K.confirmSheet('🛒 ' + name + ' หมดแล้ว', 'ใส่ในรายการซื้อไหม?', 'ใส่ในรายการ', function () { K.write('listAdd', { name: name, offer: 1 }); });   // v42.0: offer: 1 = answered ใส่ (server resets the ไม่ต้อง streak)
   }
 
   /* ---------------- freeze suggestion ---------------- */

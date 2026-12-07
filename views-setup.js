@@ -66,11 +66,42 @@
     ]);
   }
 
+  /*
+   * v43.0 (Option A): categories in a fixed order, the most-had first (same in every zone and household); inside a
+   * category the COMMON items first (in this list's order), then "+ อีก N" opens the rest A to Z. A picked item always
+   * shows. A name a household renamed or removed simply drops to "อีก N". Tune the lists here (web only, no server data).
+   */
+  const CAT_ORDER = ['Dairy', 'Meat', 'Veg', 'Fruit', 'Cooked', 'Seafood', 'Beverage', 'Seasoning', 'Bread', 'Dry', 'Canned', 'Other', 'Household'];
+  const COMMON = {
+    Dairy: ['ไข่', 'นม', 'นมเปรี้ยว', 'โยเกิร์ต', 'ชีส', 'เต้าหู้', 'เนย', 'ไข่เค็ม', 'ไข่ต้มพร้อมทาน', 'นมถั่วเหลือง'],
+    Meat: ['ไก่', 'อกไก่', 'หมู', 'หมูสับ', 'ไก่สับ', 'สันคอหมู', 'เนื้อ', 'ไส้กรอก', 'หมูสามชั้น', 'ลูกชิ้น'],
+    Veg: ['กะหล่ำปลี', 'ผักกาดขาว', 'แครอท', 'แตงกวา', 'ต้นหอม', 'มะเขือเทศ', 'ผักชี', 'กะเพรา', 'พริก', 'มะนาว', 'ข้าวโพด', 'คะน้า',
+      'กระเทียม', 'หอมแดง', 'หอมใหญ่', 'มันฝรั่ง'],
+    Fruit: ['กล้วย', 'มะม่วง', 'ส้ม', 'แอปเปิ้ล', 'มะละกอ', 'แตงโม', 'ฝรั่ง', 'องุ่น', 'สับปะรด', 'ชมพู่'],
+    Cooked: ['ข้าวสุก', 'กับข้าว', 'แกง', 'ข้าวกล่อง', 'อาหารจานเดียว', 'ไก่ย่าง', 'ขนมจีน', 'เส้นใหญ่', 'ข้าวเหนียว', 'เกี๊ยวซ่า', 'ขนมจีบ'],
+    Seafood: ['กุ้ง', 'ปลาหมึก', 'ปลาทู', 'ปลานิล', 'ปลาแซลมอน', 'ลูกชิ้นปลา', 'ปูอัด', 'ปลา', 'ปลาซาบะ', 'ปลาดอรี่', 'กุ้งแกะเปลือกแช่แข็ง'],
+    Beverage: ['น้ำผลไม้', 'น้ำส้ม', 'น้ำเต้าหู้', 'ชาพร้อมดื่ม', 'กาแฟพร้อมดื่ม', 'น้ำอัดลม', 'น้ำดื่ม', 'เบียร์', 'น้ำวิตามิน'],
+    Seasoning: ['น้ำปลา', 'ซีอิ๊วขาว', 'ซีอิ๊วดำ', 'น้ำมันหอย', 'ซอสปรุงรส', 'ผงปรุงรส', 'น้ำตาล', 'เกลือ', 'พริกไทย', 'น้ำมันพืช',
+      'ซอสพริก', 'ซอสมะเขือเทศ', 'น้ำจิ้มไก่', 'มายองเนส', 'พริกแกงเขียวหวาน', 'พริกแกงแดง', 'น้ำจิ้มซีฟู้ด'],
+    Bread: ['ขนมปัง', 'ขนมปังโฮลวีต', 'ซาลาเปา', 'เค้ก', 'ครัวซองต์', 'โดนัท', 'แครกเกอร์'],
+    Dry: ['ข้าวสาร', 'มาม่า', 'วุ้นเส้น', 'เส้นหมี่', 'กะทิ', 'นมข้นหวาน', 'แป้งสาลี', 'ซีเรียล', 'กาแฟ', 'ชา', 'ขนม', 'ข้าวโอ๊ต'],
+    Other: ['น้ำพริก', 'ไอศกรีม', 'น้ำแข็ง', 'แยม', 'น้ำผึ้ง', 'เนยถั่ว', 'กิมจิ'],
+    Household: ['น้ำยาล้างจาน', 'ฟองน้ำล้างจาน', 'สบู่', 'แชมพู', 'ยาสีฟัน', 'น้ำยาซักผ้า', 'น้ำยาปรับผ้านุ่ม', 'ทิชชู่', 'ถุงขยะ', 'น้ำยาถูพื้น'],
+  };
+  const SHOW_ALL_UNDER = 4;   // fewer hidden than this: show them all (no "+ อีก 2")
+  let more = {};              // {zone|cat: 1} opened with "+ อีก N" (this visit only)
+  K.onHousehold(function () { more = {}; });
+  function catRank(c) { const i = CAT_ORDER.indexOf(c); return i < 0 ? CAT_ORDER.indexOf('Other') + 0.5 : i; }
+  function commonRank(d) { const i = (COMMON[d.cat] || []).indexOf(d.name); return i < 0 ? 999 : i; }
+
   /** The zone's chips: its own items, and for Chill / ฟรีซ / นอกตู้ also what keeps there (days set for that zone). */
   function chipList(zone) {
     return K.S.dict.filter(function (d) {
       return placeOf(d) === zone || (zone === 'Freezer' && d.freezer > 0) || (zone === 'Chill' && d.chill > 0) || (zone === 'Pantry' && d.pantry > 0);
-    }).sort(function (a, b) { return K.catTh(a.cat).localeCompare(K.catTh(b.cat), 'th') || a.name.localeCompare(b.name, 'th'); });
+    }).sort(function (a, b) {
+      return catRank(a.cat) - catRank(b.cat) || K.catTh(a.cat).localeCompare(K.catTh(b.cat), 'th') ||
+        commonRank(a) - commonRank(b) || a.name.localeCompare(b.name, 'th');
+    });
   }
 
   /** A picked chip turns into a small stepper in place: − at 1 or a tap on the name takes it out again. */
@@ -93,8 +124,15 @@
     const out = [], cats = [];
     list.forEach(function (d) { if (cats.indexOf(d.cat) < 0) cats.push(d.cat); });
     cats.forEach(function (c) {
+      const all = list.filter(function (d) { return d.cat === c; }), mk = zone + '|' + c;
+      const hidden = all.filter(function (d) { return commonRank(d) === 999 && !st.sel[keyOf(zone, d.name)]; });
+      const open = more[mk] || hidden.length < SHOW_ALL_UNDER;
+      const shown = open ? all : all.filter(function (d) { return hidden.indexOf(d) < 0; });
+      const nodes = shown.map(function (d) { return chip(zone, d); });
+      if (!open) nodes.push(el('button', { class: 'fchip more', type: 'button', text: '+ อีก ' + hidden.length,
+        'aria-label': 'ดู' + K.catTh(c) + 'อีก ' + hidden.length + ' อย่าง', on: { click: function () { more[mk] = 1; K.render(); } } }));
       out.push(el('div', { class: 'chiphead', text: K.catTh(c) }));
-      out.push(el('div', { class: 'chips setupchips' }, list.filter(function (d) { return d.cat === c; }).map(function (d) { return chip(zone, d); })));
+      out.push(el('div', { class: 'chips setupchips' }, nodes));
     });
     return out;
   }

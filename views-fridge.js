@@ -16,7 +16,7 @@
   function itemLine(it, showDate) {
     const q = K.qtyText(it.type, it.qty, it.unit);
     return el('div', { class: 'main' }, [
-      it.name, q ? el('span', { class: 'qty', text: q }) : null,
+      el('span', { class: 'cicon', text: K.catIcon(it.cat) + ' ' }), it.name, q ? el('span', { class: 'qty', text: q }) : null,
       it.unknownBuy ? el('span', { class: 'unk', text: 'ไม่ทราบวันซื้อ' }) : null,   // v19.0: first fill, until a stock check
       el('span', { class: 'sub', text: it.catTh + (it.type === 'flag' ? ' · มี' : '') }),
     ]);
@@ -39,7 +39,7 @@
         // v32.0: ✏️ แก้ชื่อ (a pilot's chat list saved "เพิ่มวาฟเฟิล"): one small button under the title, the rest unchanged
         el('div', { class: 'renamerow' }, [el('button', { class: 'pill', type: 'button', disabled: !can, text: '✏️ แก้ชื่อ',
           on: { click: function () { close(); K.openRename(it.name); } } })]),
-        el('div', { class: 'sub', text: K.locTh(it.loc) + (it.exp ? ' · หมด ' + K.thDate(it.exp) + ' (' + K.leftText(it.left, it.exp) + ')' : '') + (it.added ? ' · ซื้อ ' + K.thDate(it.added) : '') }),
+        el('div', { class: 'sub', text: K.catIcon(it.cat) + ' ' + it.catTh + ' · ' + K.locTh(it.loc) + (it.exp ? ' · หมด ' + K.thDate(it.exp) + ' (' + K.leftText(it.left, it.exp) + ')' : '') + (it.added ? ' · ซื้อ ' + K.thDate(it.added) : '') }),
       ];
       // v22.0: ใช้หมด · ใช้ครึ่ง · ใช้ ¼ (of one), even when there is only 1; whole amounts stay on the stepper below
       if (split && can) {

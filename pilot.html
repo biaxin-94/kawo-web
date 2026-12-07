@@ -804,7 +804,7 @@
               <h3 class="font-display text-[14px] font-semibold text-ink">ส่งข้อมูลไปที่ไหนบ้าง (บอกตามจริง)</h3>
             </div>
             <p class="text-[13px] leading-relaxed text-ink-muted">
-              กะวอทำงานผ่าน <strong class="text-ink font-semibold">LINE</strong>, <strong class="text-ink font-semibold">Google</strong> (เก็บข้อมูลใน Google Sheets/Drive ส่วนตัว และส่งข้อความที่คุยกับกะวอไปให้ <strong class="text-ink font-semibold">Gemini AI</strong> ช่วยคิดคำตอบ) และ <strong class="text-ink font-semibold">GitHub Pages</strong> (ไม่เก็บข้อมูลส่วนตัว) ซึ่งอาจประมวลผลบนเซิร์ฟเวอร์ต่างประเทศ
+              กะวอทำงานผ่าน <strong class="text-ink font-semibold">LINE</strong>, <strong class="text-ink font-semibold">Google</strong> (เก็บข้อมูลใน Google Sheets/Drive ส่วนตัว และส่งข้อความที่คุยกับกะวอไปให้ <strong class="text-ink font-semibold">Gemini AI</strong> ช่วยคิดคำตอบ), <strong class="text-ink font-semibold">OpenAI</strong> (AI อีกตัวที่อาจใช้ช่วยคิดคำตอบแทน Gemini) และ <strong class="text-ink font-semibold">GitHub Pages</strong> (ไม่เก็บข้อมูลส่วนตัว) ซึ่งอาจประมวลผลบนเซิร์ฟเวอร์ต่างประเทศ
             </p>
           </div>
 
@@ -1061,6 +1061,7 @@
           <ul class="space-y-1.5 list-disc pl-5">
             <li><strong>LINE (LY Corporation):</strong> ระบบรับ-ส่งข้อความ และ LINE Login</li>
             <li><strong>Google:</strong> ใช้ Google Sheets และ Google Drive เพื่อจัดเก็บข้อมูลและสำรองข้อมูล, ใช้ Apps Script เพื่อประมวลผลการทำงานของกะวอ และใช้ <strong>Gemini API</strong> เพื่อทำความเข้าใจและตอบกลับข้อความ โดยข้อความที่ส่งถึงกะวอพร้อมข้อมูลครัวเรือนที่จำเป็นต่อการตอบคำถามจะถูกส่งไปยัง Gemini เพื่อสร้างคำตอบ</li>
+            <li><strong>OpenAI:</strong> บางช่วงกะวออาจใช้ <strong>OpenAI API</strong> แทน Gemini เพื่อทำความเข้าใจและตอบกลับข้อความ โดยส่งข้อมูลแบบเดียวกัน (ถ้า OpenAI ตอบไม่ได้ จะส่งต่อให้ Gemini แทน)</li>
             <li><strong>GitHub Pages:</strong> ใช้โฮสต์หน้าเว็บแอป โดยไม่มีการจัดเก็บข้อมูลส่วนบุคคลไว้บนบริการนี้</li>
           </ul>
           <p class="mt-1.5 text-ink-muted">
@@ -1144,7 +1145,7 @@
           <p class="mb-1.5">การยืนยันด้านล่างถือว่าแอดมินกลุ่มบ้านตกลงในนามของสมาชิกในบ้านว่า:</p>
           <ul class="space-y-1 list-disc pl-5 mb-2.5">
             <li>ได้อ่านประกาศฉบับนี้และส่งต่อให้สมาชิกในกลุ่มบ้านรับทราบแล้ว</li>
-            <li>ยินยอมให้กะวอเก็บรวบรวมและใช้ข้อมูลตามที่ระบุไว้ข้างต้น รวมถึงการส่งข้อความไปยัง Gemini API</li>
+            <li>ยินยอมให้กะวอเก็บรวบรวมและใช้ข้อมูลตามที่ระบุไว้ข้างต้น รวมถึงการส่งข้อความไปยัง Gemini API หรือ OpenAI API</li>
           </ul>
           <div class="space-y-1 text-[12.5px] text-ink-muted bg-white/85 rounded-xl p-2.5 border border-sage-mid/60">
             <p>ชื่อบ้าน: ______________________</p>

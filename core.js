@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '42.2';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '43.4';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -122,6 +122,10 @@
     return it.left <= FRESH_SOON_DAYS && it.loc !== 'Freezer' ? 'soon' : 'fresh';
   };
   K.locTh = function (id) { const l = (K.S.meta ? K.S.meta.locs : []).filter(function (x) { return x.id === id; })[0]; return l ? l.icon + ' ' + l.th : id; };
+  // v43.1: category emoji on ของกิน rows = the LINE shopping list icons (CAT_ICON) + 🧂 เครื่องปรุง, 🌾 ของแห้ง, 🧴 ของใช้ในบ้าน
+  const CAT_EMOJI = { Meat: '🥩', Seafood: '🦐', Dairy: '🥚', Veg: '🥬', Fruit: '🍎', Bread: '🍞', Cooked: '🍱', Beverage: '🥤', Canned: '🥣',
+    Seasoning: '🧂', Dry: '🌾', Household: '🧴', Other: '🛍' };
+  K.catIcon = function (id) { return CAT_EMOJI[id] || '🛍'; };
   K.catTh = function (id) { const c = (K.S.meta ? K.S.meta.cats : []).filter(function (x) { return x.id === id; })[0]; return c ? c.th : id; };
   K.dictEntry = function (name) { return K.S.dict.filter(function (d) { return d.name === name; })[0] || null; };
 

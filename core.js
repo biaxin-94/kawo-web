@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '43.7';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '44.0';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -570,6 +570,13 @@
     if (ok && new URLSearchParams(location.search).get('page') === 'check' && K.canEdit()) K.go('stock');
     // v34.0: the LINE monthly card's 📊 ดูสถิติ opens ประวัติ › สถิติ (&page=stats)
     if (ok && new URLSearchParams(location.search).get('page') === 'stats' && K.showStats) K.showStats();
+    // v44.0: เมนูประจำ › 📱 ดูในแอป (&page=cook&f=fav) and the cook question's ✏️ แก้จำนวน (&page=cook&r=<recipe ID>)
+    if (ok && new URLSearchParams(location.search).get('page') === 'cook') {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('r') && K.openCookRecipe) K.openCookRecipe(qs.get('r'));
+      else if (qs.get('f') === 'fav' && K.openCookFav) K.openCookFav();
+      else K.go('cook');
+    }
     if (ok && new URLSearchParams(location.search).get('page') === 'all') { K.go('fridge'); if (K.showZone) K.showZone('all'); }
   };
 })();

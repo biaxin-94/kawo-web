@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '46.3';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '46.4';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -350,7 +350,12 @@
     // v22.0 opts.split: ½ steps for units that split (a typed ¼ is kept: amounts round to ¼)
     const input = el('input', { type: 'number', inputmode: opts.split ? 'decimal' : 'numeric', min: min, max: max, step: opts.split ? 0.25 : 1, value: value, 'aria-label': opts.label || 'จำนวน' });
     const clamp = function (v) { v = opts.split ? Math.round(Number(v) * 4) / 4 : Math.round(Number(v)); if (!isFinite(v)) v = min; return Math.max(min, Math.min(max, v)); };
-    const stepBy = function () { return opts.step || (opts.split ? 0.5 : 1); };   // v24.1: opts.step = 0.25 for the move sheets
+    const stepBy = function (dir) {   // v24.1: opts.step = 0.25 for the move sheets
+      if (opts.step) return opts.step;
+      if (!opts.split) return 1;
+      const v = Number(input.value);   // v46.4: ¼ steps at 1 and below, ½ above (so ¼ can be reached from 1)
+      return (dir < 0 ? v <= 1 : v < 1) ? 0.25 : 0.5;
+    };
     const set = function (v) {
       if (Number(v) < min && opts.onUnder) { opts.onUnder(); return; }
       input.value = clamp(v); if (onChange) onChange(Number(input.value));
@@ -358,10 +363,10 @@
     input.addEventListener('change', function () { set(input.value === '' ? min : input.value); });
     input.addEventListener('focus', function () { try { input.select(); } catch (e) { /* ignore */ } });
     const node = el('span', { class: 'stepper' }, [
-      el('button', { type: 'button', 'aria-label': 'ลด', text: '−', on: { click: function () { set(Number(input.value) - stepBy()); } } }),
+      el('button', { type: 'button', 'aria-label': 'ลด', text: '−', on: { click: function () { set(Number(input.value) - stepBy(-1)); } } }),
       input,
       unit ? el('span', { class: 'u', text: unit }) : null,
-      el('button', { type: 'button', 'aria-label': 'เพิ่ม', text: '+', on: { click: function () { set(Number(input.value) + stepBy()); } } }),
+      el('button', { type: 'button', 'aria-label': 'เพิ่ม', text: '+', on: { click: function () { set(Number(input.value) + stepBy(1)); } } }),
     ]);
     const unitEl = node.querySelector ? node.querySelector('.u') : null;
     return { node: node, get: function () { return clamp(input.value); }, set: function (v) { input.value = clamp(v); if (onChange) onChange(Number(input.value)); },

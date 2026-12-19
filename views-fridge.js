@@ -447,6 +447,17 @@
         d.adjusted.length ? el('div', { class: 'banner warn', text: '⚠️ มีคนใช้ไปก่อนแล้ว ปรับจำนวน: ' + d.adjusted.join(', ') }) : null,
         d.skipped.length ? el('div', { class: 'banner warn', text: '⚠️ ข้าม: ' + d.skipped.join(', ') }) : null,
         d.listed.length ? el('p', { class: 'hint', text: '🛒 ใส่รายการซื้อแล้ว: ' + d.listed.join(', ') }) : null,
+        // v47.0: items used outside the recipe -> into this household's recipe (one choice for all); ⭐ when not a go-to menu yet
+        d.learn ? el('div', { class: 'banner info' }, [
+          el('div', { text: d.learn.line }),
+          el('div', { class: 'btns' }, [
+            el('button', { class: 'btn small', type: 'button', text: '➕ ใส่ทุกครั้ง', on: { click: function () { close(); K.write('recipeLearn', { k: d.learn.k, t: 'main' }); } } }),
+            el('button', { class: 'btn small', type: 'button', text: '➕ ใส่บางครั้ง', on: { click: function () { close(); K.write('recipeLearn', { k: d.learn.k, t: 'opt' }); } } }),
+          ]),
+        ]) : null,
+        d.fav ? el('div', { class: 'btns' }, [el('button', { class: 'btn', type: 'button', text: '⭐ เมนูประจำ', on: { click: function () {
+          close(); K.write('recipeTag', { rid: d.fav, t: 'fav' });
+        } } })]) : null,
         el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: 'ตกลง', on: { click: function () {
           close();
           if (d.undo) K.undoBar(d.undo, '🍳 ใช้ไป ' + d.used.length + ' อย่าง');   // v14.0

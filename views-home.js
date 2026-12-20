@@ -90,9 +90,17 @@
       const needMain = r.missing + r.seas.filter(function (s) { return s.warn; }).length;
       const needOpt = r.opt.filter(function (m) { return !m.have; }).length;
       const add = function (withOpt) { close(); K.write('recipeToList', { row: r.row, menu: r.menu, withOpt: withOpt }); };
+      // v44.0: ⭐ เมนูประจำ toggle (server Setting menu.tags; r.tag is null when it is off)
+      const tg = r.tag;
+      const tagLine = tg ? [tg.fav ? '⭐ เมนูประจำบ้าน' : tg.goto ? '⭐ ทำบ่อย (นับเป็นเมนูประจำ)' : '', tg.hide ? '🙅 ไม่แนะนำในแผน' : '', tg.wish ? '📌 อยากทำ' : '', tg.cooked || '']
+        .filter(String).join(' · ') : '';
       return [
         el('h3', { text: '🍳 ' + r.menu }),
+        tagLine ? el('div', { class: 'sub', text: tagLine }) : null,
         el('div', { class: 'sub', text: r.missing ? '❌ ขาด ' + r.missing + ' อย่าง' : '✅ ทำได้เลย!' }),
+        tg ? el('div', { class: 'btns' }, [el('button', { class: 'btn', type: 'button', disabled: !can, 'aria-pressed': String(!!tg.fav),
+          text: tg.fav ? '☆ เอาออกจากเมนูประจำ' : '⭐ เมนูประจำ',
+          on: { click: function () { close(); K.write('recipeTag', { rid: r.id, row: r.row, menu: r.menu, t: tg.fav ? 'unfav' : 'fav' }); } } })]) : null,
         el('div', { class: 'group' }, [el('h2', { text: 'วัตถุดิบหลัก' }), el('div', { class: 'list' }, r.main.map(ingLine))]),
         r.opt.length ? el('div', { class: 'group' }, [el('h2', { text: 'ใส่เพิ่มได้ (ไม่มีก็ทำได้)' }), el('div', { class: 'list' }, r.opt.map(ingLine))]) : null,
         r.seas.length ? el('p', { class: 'hint', text: '🧂 ' + r.seas.map(function (s) { return s.name + (s.warn ? ' ⚠️หมด' : ''); }).join(', ') }) : null,
@@ -113,8 +121,9 @@
     let note = r.missing ? 'ขาด ' + r.main.filter(function (m) { return !m.have; }).map(function (m) { return m.label; }).join(', ') : '';
     if (!r.missing && r.soonest && r.soonest.left <= 2) note = '⏰ ใช้' + r.soonest.name + ' (' + K.leftText(r.soonest.left) + ')';
     if (r.frozenMain.length) note += (note ? ' · ' : '') + '❄️ ' + r.frozenMain.join(', ') + ' ละลายก่อน';
+    const star = r.tag && (r.tag.fav || r.tag.goto) ? '⭐ ' : r.tag && r.tag.hide ? '🙅 ' : '';   // v44.0
     return el('button', { class: 'row', type: 'button', on: { click: function () { openRecipe(r); } } }, [
-      el('div', { class: 'main' }, [r.menu, note ? el('span', { class: 'sub', text: note }) : null]),
+      el('div', { class: 'main' }, [star + r.menu, note ? el('span', { class: 'sub', text: note }) : null]),
       el('span', { class: 'end', text: '›' }),
     ]);
   }
@@ -165,9 +174,19 @@
     else K.sheet(function (close) { return [el('h3', { text: 'คัดลอกข้อความนี้ไปวางในแชทกลุ่ม' }), el('p', { text: text }), el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: 'ตกลง', on: { click: close } })])]; });
   }
 
+  let favOnly = false;   // v44.0: the ⭐ เมนูประจำ filter (also opened by LINE's เมนูประจำ › 📱 ดูในแอป: &page=cook&f=fav)
+  K.openCookFav = function () { favOnly = true; K.cookForPending = true; cookFor = null; K.go('cook'); };
   function renderCook() {
     let all = K.S.recipes;
     const wrap = el('div', {}, [el('h1', { class: 'title', text: '🍳 ทำอะไรกินดี' })]);
+    if (K.S.meta && K.S.meta.menuTags && !cookFor) {
+      wrap.appendChild(el('div', { class: 'chips filterchips' }, [el('button', { class: 'chip' + (favOnly ? ' on' : ''), type: 'button', 'aria-pressed': String(favOnly),
+        text: '⭐ เมนูประจำ', on: { click: function () { favOnly = !favOnly; K.render(); } } })]));
+      if (favOnly) {
+        all = all.filter(function (r) { return r.tag && (r.tag.fav || r.tag.goto); });
+        if (!all.length) { wrap.appendChild(el('p', { class: 'status', text: 'ยังไม่มีเมนูประจำ แตะเมนูแล้วกด ⭐ เมนูประจำ' })); return wrap; }
+      }
+    }
     if (cookFor) {
       const f = cookFor;
       all = all.filter(function (r) { return usesItem(r, f.name); });
@@ -194,5 +213,10 @@
   }
 
   K.tab({ id: 'cook', icon: '🍽', label: 'ทำอะไรกินดี', render: renderCook, nav: false, parent: 'fridge',
-    onEnter: function () { if (!K.cookForPending) cookFor = null; K.cookForPending = false; } });
+    onEnter: function () { if (!K.cookForPending) { cookFor = null; favOnly = false; } K.cookForPending = false; } });
+  /** v44.0: LINE's ✏️ แก้จำนวน opens the cook page of one menu (&page=cook&r=<recipe ID>). */
+  K.openCookRecipe = function (rid) {
+    const r = (K.S.recipes || []).filter(function (x) { return x.id === rid; })[0];
+    if (r && K.canEdit() && K.cookRecipe) K.cookRecipe(r); else K.go('cook');
+  };
 })();

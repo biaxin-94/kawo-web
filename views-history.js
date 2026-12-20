@@ -15,7 +15,7 @@
   ];
   const ACTION_TH = { add: 'เพิ่ม', shopping_confirm: 'ซื้อเข้าตู้', use: 'ใช้', toss: 'ทิ้ง', move: 'ย้าย',
     stock_check_remove: 'หมดแล้ว (เช็กของ)', stock_check_add: 'เจอเพิ่ม (เช็กของ)', expiry_extend: 'ยังดีอยู่ (ต่อวันหมด)', chore_done: 'ทำงานบ้าน',
-    rename: 'แก้ชื่อ', owner_set: 'เปลี่ยนคนซื้อ', undo: 'เลิกทำ', mixed: 'ทำรายการ' };   // v32.0 rename
+    rename: 'แก้ชื่อ', owner_set: 'เปลี่ยนคนซื้อ', cooked: '🍳 ทำเมนู', undo: 'เลิกทำ', mixed: 'ทำรายการ' };   // v32.0 rename
   let section = 'history';
   let H = null;            // {days, next, members, items, actions}
   let filters = { item: '', member: '', action: '' };

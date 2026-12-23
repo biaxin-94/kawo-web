@@ -368,14 +368,14 @@
     return wrap;
   }
 
-  /** Names this batch would use up: every row of that item fully used, and not on the list already (same rule as the server). */
+  /** Names this batch would use up: every row of that item fully used, not on the list already, and not cooked food (made again, not bought). */
   function willRunOut(uses) {
     const full = {};
     uses.forEach(function (u) { full[u.id] = u.n >= u.it.qty; });
     const names = [];
     uses.forEach(function (u) {
       const name = u.it.name;
-      if (names.indexOf(name) >= 0) return;
+      if (names.indexOf(name) >= 0 || u.it.cat === 'Cooked') return;
       const allGone = K.S.items.filter(function (i) { return i.name === name; }).every(function (i) { return full[i.id]; });
       const listed = K.S.list.some(function (l) { return l.name === name; });
       if (allGone && !listed) names.push(name);

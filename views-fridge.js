@@ -389,7 +389,7 @@
       return it ? { id: id, it: it, n: it.type === 'flag' ? it.qty : Math.min(cook.sel[id], it.qty) } : null;
     }).filter(Boolean);
     if (!uses.length) return;
-    const out = willRunOut(uses);
+    const out = K.S.meta.cooking === 'ready' ? [] : willRunOut(uses);   // v49.0: a ready home isn't asked about the list
     const tick = {};
     out.forEach(function (name) { tick[name] = true; });
     K.sheet(function (close) {

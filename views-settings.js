@@ -423,6 +423,27 @@
     ]));
   }
 
+  /* ---------------- 🍳 บ้านเรากินแบบไหน (v49.0, admins only, inside ตั้งค่าบ้าน) ---------------- */
+  function renderCooking(wrap) {
+    const saved = K.S.meta.cooking;
+    if (!saved) return;
+    let picked = saved;
+    const row = el('div', { class: 'seg', role: 'group', 'aria-label': 'บ้านเรากินแบบไหน' });
+    const draw = function () {
+      row.replaceChildren.apply(row, [{ v: 'cook', t: 'ทำกับข้าวเองบ่อย' }, { v: 'ready', t: 'ซื้อสำเร็จเป็นหลัก' }].map(function (o) {
+        return el('button', { type: 'button', 'aria-pressed': String(picked === o.v), text: o.t, on: { click: function () { picked = o.v; draw(); } } });
+      }));
+    };
+    draw();
+    wrap.appendChild(K.group('🍳 บ้านเรากินแบบไหน', [
+      row,
+      el('p', { class: 'hint', text: 'ซื้อสำเร็จเป็นหลัก: วันอาทิตย์เตือนของใกล้หมดอายุแทนแผนเมนู และไม่ถามใส่รายการซื้อเมื่อของหมด ยังพิมพ์ ต้องซื้อ หรือ ทำอะไรกินดี ได้ตามปกติ' }),
+      el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: 'บันทึก', on: { click: function () {
+        K.write('hhSave', { cooking: picked });
+      } } })]),
+    ]));
+  }
+
   /* ---------------- 🔔 การเตือนในกลุ่ม LINE (v40.0, admins only, inside ตั้งค่าบ้าน) ---------------- */
   const DAY_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   const DAY_LONG = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
@@ -431,6 +452,7 @@
     const a = K.S.meta.alerts;
     if (!a) return;
     const plan = a.planDay;
+    const ready = K.S.meta.cooking === 'ready';   // v49.0: the plan day is an alert day (at the plan time), not a menu plan
     const weekdays = DAY_ORDER.filter(function (d) { return d !== plan; });
     let picked = (a.days === null ? weekdays : a.days).filter(function (d) { return d !== plan; });
     const presets = [
@@ -441,12 +463,15 @@
     const same = function (x, y) { return x.length === y.length && x.every(function (d) { return y.indexOf(d) >= 0; }); };
     const presetRow = el('div', { class: 'seg', role: 'group', 'aria-label': 'ความถี่' });
     const dayRow = el('div', { class: 'chips alert-days', role: 'group', 'aria-label': 'วันที่เตือน' });
+    // v49.0: a ready home on once a week hears nothing about food that runs out in the middle of the week
+    const weeklyHint = el('p', { class: 'hint', text: 'เตือนสัปดาห์ละครั้ง ของที่หมดอายุกลางสัปดาห์อาจไม่ได้เตือนก่อน เปิดแอปดูได้ตลอด' });
     const draw = function () {
+      weeklyHint.hidden = !(ready && !picked.length);
       presetRow.replaceChildren.apply(presetRow, presets.map(function (p) {
         return el('button', { type: 'button', 'aria-pressed': String(same(picked, p.days)), text: p.t, on: { click: function () { picked = p.days.slice(); draw(); } } });
       }));
       dayRow.replaceChildren.apply(dayRow, DAY_ORDER.map(function (d) {
-        if (d === plan) return el('button', { class: 'chip', type: 'button', disabled: true, title: 'วันแผนเมนู', text: DAY_TH[d] + ' 📅' });
+        if (d === plan) return el('button', { class: 'chip', type: 'button', disabled: true, title: ready ? 'เตือนทุกสัปดาห์' : 'วันแผนเมนู', text: DAY_TH[d] + (ready ? ' ⏰' : ' 📅') });
         const on = picked.indexOf(d) >= 0;
         return el('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'aria-label': DAY_LONG[d], text: DAY_TH[d],
           on: { click: function () { picked = on ? picked.filter(function (x) { return x !== d; }) : picked.concat([d]); draw(); } } });
@@ -461,12 +486,12 @@
     const chores = el('input', { type: 'checkbox', checked: a.chores ? true : null, 'aria-label': 'เตือนงานบ้าน' });
     wrap.appendChild(K.group('🔔 การเตือนในกลุ่ม LINE', [
       el('div', { class: 'main', text: 'ของใกล้หมดอายุ' }),
-      presetRow, dayRow,
+      presetRow, weeklyHint, dayRow,
       el('div', { class: 'row' }, [el('div', { class: 'main', text: 'เวลา' }), time]),
-      el('p', { class: 'hint', text: 'ส่งเฉพาะวันที่มีของใกล้หมดอายุใหม่ วัน' + DAY_LONG[plan] + 'รวมอยู่ในแผนเมนู' + (a.weekOne ? ' · สัปดาห์แรกเตือนทุกวันก่อน' : '') }),
+      el('p', { class: 'hint', text: 'ส่งเฉพาะวันที่มีของใกล้หมดอายุใหม่ วัน' + DAY_LONG[plan] + (ready ? 'เตือนตอน ' + a.planTime : 'รวมอยู่ในแผนเมนู') + (a.weekOne ? ' · สัปดาห์แรกเตือนทุกวันก่อน' : '') }),
       el('label', { class: 'toggle' }, [el('span', { text: 'งานบ้าน' }), chores]),
       el('p', { class: 'hint', text: 'เปิดแล้วจะเตือนพร้อมของใกล้หมดอายุ ไม่ส่งแยก' }),
-      el('p', { class: 'hint', text: '📅 แผนเมนูประจำสัปดาห์: วัน' + DAY_LONG[plan] + ' ' + a.planTime }),
+      el('p', { class: 'hint', text: ready ? '⏰ วัน' + DAY_LONG[plan] + 'เตือนตอน ' + a.planTime : '📅 แผนเมนูประจำสัปดาห์: วัน' + DAY_LONG[plan] + ' ' + a.planTime }),
       el('p', { class: 'hint', text: '💡 ทุกครั้งที่เตือน ทุกคนในกลุ่มได้ข้อความ เตือนพอดีๆ ดีกว่าเตือนทุกวัน' }),
       el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: 'บันทึกการเตือน', on: { click: function () {
         K.write('hhSave', { alertDays: picked.slice(), alertTime: time.value, alertChores: chores.checked });
@@ -483,6 +508,7 @@
     wrap.appendChild(K.group('ชื่อบ้าน', [el('div', { class: 'row' }, [el('div', { class: 'main' }, [name]),
       el('button', { class: 'btn small primary', type: 'button', text: 'บันทึก', on: { click: function () { K.write('hhSave', { name: name.value.trim() }); } } })])]));
 
+    renderCooking(wrap);   // v49.0
     renderAlerts(wrap);   // v40.0 🔔 การเตือน
 
     // chore rotation: tick who takes turns, in member order

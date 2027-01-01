@@ -12,7 +12,9 @@
     },
     dev: {
       LIFF_ID: '2012731478-47a0VJxY',
-      API_URL: 'https://script.google.com/macros/s/AKfycbzd-tEZGvRzrEAZo3Mf69OMjeGwv6Jk0qAvC1om-l9W9joEZ0qnULuhLqxA8V9KsTMy/exec',
+      // the new server (kawo-backend server/); it passes homes that haven't moved on to the old bot.
+      // Way back: 'https://script.google.com/macros/s/AKfycbzd-tEZGvRzrEAZo3Mf69OMjeGwv6Jk0qAvC1om-l9W9joEZ0qnULuhLqxA8V9KsTMy/exec'
+      API_URL: 'https://kawo-bot-212417779906.asia-southeast1.run.app/api',
     },
   };
   var env = /\/dev\//.test(location.pathname) ? 'dev' : 'prod';

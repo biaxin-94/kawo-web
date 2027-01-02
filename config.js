@@ -8,7 +8,9 @@
   var ENVS = {
     prod: {
       LIFF_ID: '2012605935-Ff8pkqrQ',
-      API_URL: 'https://script.google.com/macros/s/AKfycbxWC0IDkCCdmTVcnJS0j_iBl9_Cu0kNstFWJ0IHe0S-_8ich4Cpi_xdJoxjp7XV7g1U/exec',
+      // the new server (kawo-backend server/); it passes homes that haven't moved on to the old bot.
+      // Way back (raise config.js?v= in index.html too): 'https://script.google.com/macros/s/AKfycbxWC0IDkCCdmTVcnJS0j_iBl9_Cu0kNstFWJ0IHe0S-_8ich4Cpi_xdJoxjp7XV7g1U/exec'
+      API_URL: 'https://kawo-bot-417874277611.asia-southeast1.run.app/api',
     },
     dev: {
       LIFF_ID: '2012731478-47a0VJxY',

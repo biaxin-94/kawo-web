@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '49.13';   // must match VERSION in Code.js (the page warns if not)
+  const APP_VERSION = '49.14';   // must match VERSION in Code.js (the page warns if not)
   const CFG = window.KAWO_CONFIG || {};
   const ERRORS = {
     auth: 'ยืนยันตัวตนไม่สำเร็จ ลองปิดแล้วเปิดหน้านี้ใหม่จาก LINE',
@@ -373,8 +373,11 @@
       setUnit: function (u, split) { if (unitEl) unitEl.textContent = u; opts.split = split; } };
   };
 
-  /** Pick a Dictionary item (search by name or alias). onPick(entry); onCancel() if closed without picking. */
-  K.pickItem = function (title, onPick, filter, onCancel) {
+  /**
+   * Pick a Dictionary item (search by name or alias). onPick(entry); onCancel() if closed without picking.
+   * onNew(name) (v49.13): the caller takes new names itself; offered whenever no item has exactly that name.
+   */
+  K.pickItem = function (title, onPick, filter, onCancel, onNew) {
     K.sheet(function (close) {
       const input = el('input', { class: 'search', type: 'search', placeholder: 'ค้นหา เช่น ไก่ นม ไข่', 'aria-label': 'ค้นหาของ' });
       const box = el('div', { class: 'list' });
@@ -384,13 +387,19 @@
           if (filter && !filter(d)) return false;
           return !q || d.name.toLowerCase().indexOf(q) >= 0 || d.aliases.toLowerCase().indexOf(q) >= 0;
         }).slice(0, 60);
-        box.replaceChildren.apply(box, list.length ? list.map(function (d) {
+        const typed = input.value.trim();
+        const fresh = onNew && q && !K.S.dict.some(function (d) { return d.name.toLowerCase() === q; });
+        const newBtn = fresh ? el('div', { class: 'btns' }, [el('button', { class: 'btn' + (list.length ? '' : ' primary'), type: 'button', text: '➕ เพิ่ม "' + typed + '" เป็นของใหม่', on: { click: function () { close(); onNew(typed); } } })]) : null;
+        const rows = list.length ? list.map(function (d) {
           return el('button', { class: 'row', type: 'button', on: { click: function () { close(); onPick(d); } } }, [
             el('div', { class: 'main' }, [d.name, el('span', { class: 'sub', text: K.catTh(d.cat) + (d.aliases ? ' · ' + d.aliases : '') })]),
           ]);
-        }) : (q && K.newItemFromPicker && K.canEdit() ? [el('div', { class: 'empty', text: 'ยังไม่มี "' + input.value.trim() + '" ในรายชื่อของ' }),
+        }) : fresh ? [el('div', { class: 'empty', text: 'ยังไม่มี "' + typed + '" ในรายชื่อของ' })]
+          : (q && K.newItemFromPicker && K.canEdit() ? [el('div', { class: 'empty', text: 'ยังไม่มี "' + input.value.trim() + '" ในรายชื่อของ' }),
           el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: '➕ เพิ่ม "' + input.value.trim() + '" เป็นของใหม่', on: { click: function () { const nm = input.value.trim(); close(); K.newItemFromPicker(nm); } } })])]
-          : [el('div', { class: 'empty', text: 'ไม่เจอ ' + (q ? '"' + input.value.trim() + '"' : '') + ' (เพิ่มของใหม่ได้ที่ ตั้งค่า › ของ)' })]));
+          : [el('div', { class: 'empty', text: 'ไม่เจอ ' + (q ? '"' + input.value.trim() + '"' : '') + ' (เพิ่มของใหม่ได้ที่ ตั้งค่า › ของ)' })]);
+        if (newBtn) rows.push(newBtn);
+        box.replaceChildren.apply(box, rows);
       };
       input.addEventListener('input', draw);
       draw();

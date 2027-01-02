@@ -143,31 +143,65 @@
     });
   }
 
-  function addExtra() {
+  /*
+   * v49.13: + saves straight to the fridge (one amount sheet, then the เลิกทำ bar). It never goes through the shopping
+   * draft. An item that is on the shopping list comes off it (server: tick).
+   */
+  const NEW_UNITS = ['ชิ้น', 'แพ็ค', 'กล่อง', 'ถุง', 'ขวด'];
+  function quickAdd() {
+    if (!K.canEdit()) return;
     K.pickItem('เพิ่มของเข้าตู้', function (d) {
-      // v24.0: cooked food (แกง, ข้าวสุก ...) can keep its own number of days in the fridge
-      const cooked = d.cat === 'Cooked';
-      const go = function (qty, unit, days) {
-        unit = unit || d.unit || '';
-        const ex = shop.extras.filter(function (x) { return x.name === d.name && (x.unit || d.unit || '') === unit && (x.days || 0) === (days || 0); })[0];
-        if (ex) ex.qty += qty; else { const x = { name: d.name, qty: qty, unit: unit }; if (days) x.days = days; shop.extras.push(x); }
-        save(); K.render();
-      };
-      if (d.type === 'flag' && !cooked) return go(1);
-      K.sheet(function (close) {
-        const box = d.type === 'flag' ? { nodes: [], qty: function () { return 1; }, unit: function () { return ''; } } : amountBox(d.type, d.units, d.unit, d.defQty > 0 ? d.defQty : 1);
-        const dy = cooked ? K.stepper(d.fridge > 0 ? Math.min(30, d.fridge) : 3, 1, 30, 'วัน', null, { label: 'เก็บได้กี่วัน' }) : null;
-        return [el('h3', { text: d.name })].concat(box.nodes, cooked ? [el('div', { class: 'sub', text: 'เก็บในตู้เย็นได้กี่วัน? (เปลี่ยนได้)' }), dy.node] : [],
-          [el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: 'เพิ่ม', on: { click: function () { const dd = dy ? dy.get() : 0; close(); go(box.qty(), box.unit(), dd); } } })])]);
-      });
+      // มี/หมด items have no amount: saved on the pick (cooked food still asks for its days)
+      if (d.type === 'flag' && d.cat !== 'Cooked') return saveAdd({ name: d.name, qty: 1, unit: '' }, K.newReqId(), function (reqId) { amountSheet(d, { name: d.name, qty: 1 }, reqId); });
+      amountSheet(d);
+    }, null, null, newKind);
+  }
+  function newKind(name) {
+    name = name.slice(0, 40);
+    K.sheet(function (close) {
+      return [el('h3', { text: '"' + name + '" คืออะไร?' }), el('div', { class: 'list' }, (K.S.meta.cats || []).map(function (c) {
+        return el('button', { class: 'row', type: 'button', on: { click: function () { close(); amountSheet({ name: name, cat: c.id, type: 'piece', unit: 'ชิ้น', units: NEW_UNITS, fresh: true }); } } }, [
+          el('div', { class: 'main', text: (c.icon || '') + ' ' + c.th }),
+        ]);
+      }))];
     });
+  }
+  /** was + reqId: a save that got no answer, shown again to be resent with the SAME request ID (added once only). */
+  function amountSheet(d, was, reqId) {
+    const cooked = d.cat === 'Cooked';   // v24.0: cooked food (แกง, ข้าวสุก ...) can keep its own number of days in the fridge
+    K.sheet(function (close) {
+      const box = d.type === 'flag' ? { nodes: [], qty: function () { return 1; }, unit: function () { return ''; } }
+        : amountBox(d.type, d.units, (was && was.unit) || d.unit, was ? was.qty : d.defQty > 0 ? d.defQty : 1);
+      const dy = cooked ? K.stepper((was && was.days) || (d.fridge > 0 ? Math.min(30, d.fridge) : 3), 1, 30, 'วัน', null, { label: 'เก็บได้กี่วัน' }) : null;
+      return [el('h3', { text: d.name }), was ? el('div', { class: 'sub', text: 'ยังไม่ได้บันทึก กดอีกครั้งได้ ไม่บันทึกซ้ำ' }) : null].concat(box.nodes,
+        cooked ? [el('div', { class: 'sub', text: 'เก็บในตู้เย็นได้กี่วัน? (เปลี่ยนได้)' }), dy.node] : [],
+        [el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', text: 'เก็บเข้าตู้', on: { click: function () {
+          const x = { name: d.name, qty: box.qty(), unit: box.unit() };
+          if (dy) x.days = dy.get();
+          if (d.fresh) x.cat = d.cat;
+          const id = reqId || K.newReqId();
+          close();
+          saveAdd(x, id, function () { amountSheet(d, x, id); });
+        } } })])]);
+    });
+  }
+  async function saveAdd(x, reqId, retry) {
+    const hh = K.hid, s = shop;
+    const res = await K.write('shopConfirm', { picks: [], extras: [Object.assign({ tick: 1 }, x)] }, { reqId: reqId, hh: hh, noUndo: true, quiet: true });
+    if (hh !== K.hid) return;
+    if (!res.ok) return retry(reqId);
+    const a = res.data.added[0], t = (res.data.ticked || [])[0];
+    // its tick in the store draft goes too, or ยืนยัน would add it a second time
+    if (t && s.picks[t.name] !== undefined) { delete s.picks[t.name]; delete s.units[t.name]; save(); K.render(); }
+    if (res.data.undo) K.undoBar(res.data.undo, '✅ ' + a.name + (a.qtyText || '') + ' → ' + a.locTh + (a.exp ? ' · หมด ' + K.thDate(a.exp) : '')
+      + (t ? (t.leftText ? ' · รายการซื้อเหลือ' + t.leftText : ' · ขีดออกจากรายการซื้อแล้ว') : ''));
   }
 
   function renderStore(wrap) {
     const list = K.S.list;
     const pickedN = Object.keys(shop.picks).length + shop.extras.length;
-    wrap.appendChild(el('p', { class: 'hint', text: 'ซื้อมาแล้ว หรือมีคนให้มา: ติ๊กของในรายการ หรือกด + เพิ่มของเข้าตู้ แล้วกด ยืนยัน' }));
-    if (!list.length) wrap.appendChild(el('p', { class: 'status', text: 'ไม่มีของในรายการ ได้ของอะไรมาก็กด + เพิ่มของเข้าตู้' }));
+    wrap.appendChild(el('p', { class: 'hint', text: 'ติ๊กของในรายการที่ซื้อมาแล้ว แล้วกด ยืนยัน' }));
+    if (!list.length) wrap.appendChild(el('p', { class: 'status', text: 'ไม่มีของในรายการ ได้ของอะไรมาก็กด + เพิ่มของนอกรายการ' }));
     const line = stockLines();
     grouped(list, function (r) {
       const picked = shop.picks[r.name] !== undefined;
@@ -181,14 +215,15 @@
       ]);
     }).forEach(function (n) { wrap.appendChild(n); });
 
-    wrap.appendChild(K.group('➕ ของอื่นที่ได้มา (นอกรายการ)', shop.extras.length ? shop.extras.map(function (x, i) {
+    // v49.13: only a draft kept from before (+ saves at once now)
+    if (shop.extras.length) wrap.appendChild(K.group('➕ ของอื่นที่ได้มา (นอกรายการ)', shop.extras.map(function (x, i) {
       return el('div', { class: 'row nodate picked' }, [
         el('span', { class: 'check', text: '✓' }),
         el('div', { class: 'main', text: label(x.name, x.qty, x.unit) + (x.days ? ' · เก็บ ' + x.days + ' วัน' : '') }),
         el('button', { class: 'pill', type: 'button', text: 'เอาออก', on: { click: function () { shop.extras.splice(i, 1); save(); K.render(); } } }),
       ]);
-    }) : [el('div', { class: 'empty', text: 'ยังไม่มี' })]));
-    wrap.appendChild(el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', disabled: !can(), text: '+ เพิ่มของเข้าตู้', on: { click: addExtra } })]));
+    })));
+    wrap.appendChild(el('div', { class: 'btns' }, [el('button', { class: 'btn primary', type: 'button', disabled: !can(), text: '+ เพิ่มของนอกรายการ', on: { click: quickAdd } })]));
     // v36.2: LINE long-list tip (4+ lines go through the one-message bulk add)
     const who = (K.S.meta && K.S.meta.persona && K.S.meta.persona.name) || 'กะวอ';
     wrap.appendChild(el('p', { class: 'hint', style: 'white-space: pre-line', text: '💡 ซื้อมาหลายอย่าง พิมพ์ใน LINE ทีเดียวก็ได้ บรรทัดละอย่าง เช่น\n' + who + ' ซื้อมาแล้ว\nไข่ 10 ฟอง\nหมูสับ 1 แพ็ค\nผักบุ้ง 2 กำ\nส้ม 1 กก.' }));
@@ -293,8 +328,8 @@
     return wrap;
   }
 
-  // v36.2: the ของกิน page's floating + opens the add-to-fridge picker here
-  K.addToFridge = function () { shop.mode = 'store'; save(); K.go('shop'); addExtra(); };
+  // v36.2: the ของกิน page's floating + adds to the fridge. v49.13: it stays on ของกิน
+  K.addToFridge = quickAdd;
 
   K.tab({
     id: 'shop', icon: '🛒', label: 'ซื้อของ', render: render,
